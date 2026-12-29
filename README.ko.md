@@ -1,6 +1,6 @@
 # Jihoop Gori · 고리
 
-[English](README.md) · [직접 입력하기](https://jihoop-lang.github.io/fonts/#test) · [GUI 화면](specimen/gui.png)
+[English](README.md) · [직접 입력하기](https://jihoop-lang.github.io/fonts/?lang=ko#test) · [GUI 화면](specimen/gui.png)
 
 고리는 화면의 메뉴와 본문에 쓰는 비례체와 코드에 쓰는 고정폭 서체로 구성됩니다.
 영문 소문자는 키를 높이고 획이 만나는 곳은 여유 있게 그렸습니다.
@@ -15,11 +15,16 @@
 | Jihoop Gori Emoji | [컬러](specimen/JihoopGoriEmoji-Regular.ttf) |
 | Jihoop Gori Math | [수식](specimen/JihoopGoriMath-Regular.ttf) |
 
-[브라우저에서 한글이나 코드를 직접 입력해 보세요.](https://jihoop-lang.github.io/fonts/#test)
+[브라우저에서 한글이나 코드를 직접 입력해 보세요.](https://jihoop-lang.github.io/fonts/?lang=ko#test)
 글꼴 여섯 종과 배경을 바꿔 보세요. 방향키로 글꼴과 크기를 비교할 수 있습니다.
 모노에서는 연산자 합자를 켜거나 끌 수 있습니다.
+입력란 아래에서 선택한 글꼴을 내려받거나 주소를 복사해
+[어두운 배경의 모노 굵은 기울임 18px](https://jihoop-lang.github.io/fonts/?lang=ko&face=mono-bold-italic&size=18&paper=dark#test)처럼
+설정을 공유할 수 있습니다. 언어를 바꿔도 입력한 글은 탭에 남고 링크에는 포함되지 않습니다.
+
 오프라인에서는 저장소를 내려받아 `specimen/index.html`을 여세요.
-글꼴을 따로 설치할 필요는 없습니다.
+글꼴을 따로 설치할 필요는 없습니다. 자바스크립트를 꺼도 영어로 글꼴을 체험하고
+글꼴 여덟 종을 모두 내려받을 수 있습니다.
 
 ## 라이선스
 
@@ -29,7 +34,7 @@
 글꼴 파일과 함께 `OFL.txt`도 배포하세요.
 
 글자 윤곽을 정의하는 Jihoop 소스, 생성기, 빌드 스크립트, 테스트와 견본 페이지의
-HTML 및 CSS에는 [Apache License 2.0](LICENSE)을 적용합니다.
+HTML, CSS, 자바스크립트에는 [Apache License 2.0](LICENSE)을 적용합니다.
 
 ## 글자 모양과 간격
 

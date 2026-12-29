@@ -62,8 +62,63 @@ async function layout() {
   console.log('Offline sample, large sizes, keyboard controls and standalone poster passed')
 }
 
+async function bookmarks() {
+  const page = await specimen({locale: 'en-US', viewport: {width: 320, height: 680}})
+  const base = origin + '/fonts/index.html'
+  const editor = page.locator('textarea')
+  const choices = () => page.locator('input:checked').evaluateAll(items => items.map(item => item.id))
+  const current = () => page.locator('#selected').getAttribute('href')
+  await page.goto(base + '?lang=ko&face=mono-bold-italic&size=18&paper=dark&from=manual#test')
+  await page.evaluate(() => document.fonts.ready)
+  assert.equal(await page.locator('html').getAttribute('lang'), 'ko')
+  assert(await page.getByRole('textbox', {name: '견본 입력'}).isVisible())
+  assert.deepEqual(await choices(), ['dark', 'mbi', 's18', 'ligatures'])
+  assert.equal(await current(), 'JihoopGoriMono-BoldItalic.ttf')
+  assert(await editor.evaluate(e => e.scrollHeight <= e.clientHeight), '18px Mono sample fits at 320')
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  const sample = '고리 👩🏽‍🔬\nprivate & ? #test'
+  await editor.fill(sample)
+  await page.locator('#ligatures').uncheck()
+  await page.locator('#mi').check()
+  await page.locator('#s26').check()
+  await page.getByRole('button', {name: 'English'}).click()
+  assert.equal(await editor.inputValue(), sample)
+  assert.equal(await page.locator('html').getAttribute('lang'), 'en')
+  assert.equal(await current(), 'JihoopGoriMono-Italic.ttf')
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  const shared = new URL(page.url())
+  assert.equal(shared.hash, '#test')
+  assert.deepEqual(Object.fromEntries(shared.searchParams), {
+    lang: 'en', face: 'mono-italic', size: '26', paper: 'dark', ligatures: 'off', from: 'manual'
+  })
+  const reader = await specimen({locale: 'ko-KR'})
+  await reader.goto(shared.href)
+  assert.equal(await reader.locator('html').getAttribute('lang'), 'en')
+  assert.notEqual(await reader.locator('textarea').inputValue(), sample)
+  assert.deepEqual(await reader.locator('input:checked').evaluateAll(items => items.map(item => item.id)),
+    ['dark', 'mi', 's26'])
+  await page.goto(base + '?lang=bad&size=900&face=dark&paper=unknown&ligatures=invalid#faces')
+  assert.deepEqual(await choices(), ['mono', 'auto', 'ligatures'])
+  assert.equal(await current(), 'JihoopGoriMono-Regular.ttf')
+  await page.getByRole('button', {name: '한국어'}).click()
+  assert.equal(new URL(page.url()).hash, '#faces')
+  await reader.goto(origin + '/specimen/index.html#test')
+  assert.equal(await reader.locator('html').getAttribute('lang'), 'ko')
+  for (const [id, name] of Object.entries({
+    mono: 'Mono-Regular', mb: 'Mono-Bold', mi: 'Mono-Italic', mbi: 'Mono-BoldItalic',
+    regular: '-Regular', bold: '-Bold'
+  })) {
+    await reader.locator('#' + id).check()
+    assert.equal(await reader.locator('#selected').getAttribute('href'), 'JihoopGori' + name + '.ttf')
+  }
+  await reader.close()
+  await page.close()
+  console.log('Shared settings, Korean and English controls and private sample text passed')
+}
+
 try {
   await layout()
+  await bookmarks()
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

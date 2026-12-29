@@ -11,7 +11,7 @@ pub fn assemble(ctx: *Context, dir: str) {
     for name in ["LICENSE", "OFL.txt"] {
         publish_file(ctx, format(a, f"{dir}/{name}"), read(ctx, name))
     }
-    for name in ["specimen.css", "preview.png", "JihoopGoriEmoji-Regular.ttf", "JihoopGoriMath-Regular.ttf"] {
+    for name in ["specimen.css", "specimen.js", "preview.png", "JihoopGoriEmoji-Regular.ttf", "JihoopGoriMath-Regular.ttf"] {
         publish_file(ctx, format(a, f"{dir}/{name}"), read(ctx, format(a, f"specimen/{name}")))
     }
     for style in styles() {
