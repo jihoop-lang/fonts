@@ -1,0 +1,15 @@
+import std.build { Context, mkdir, publish_file }
+import std.string { view }
+import "src/gori.jhp" { generate }
+import "src/license.jhp" as license
+import "src/style.jhp" { styles, path }
+
+// Rebuild the interface pair and the four coding faces.
+pub fn build(ctx: *Context) {
+    mkdir(ctx, "specimen")
+    publish_file(ctx, "OFL.txt", license.text(ctx.mem))
+    for style in styles() {
+        let data = generate(ctx.mem, style)
+        publish_file(ctx, path(ctx.mem, style), str(view(data)))
+    }
+}

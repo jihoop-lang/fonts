@@ -1,0 +1,142 @@
+// Two-cell forms. Keep an arrow's shaft on the axis of + and its double
+// shaft at the heights of =. None of these shapes replaces a Unicode value.
+import std.arena { Buffer, buffer, append }
+import std.vec
+import "glyphs.jhp" { Font, word, words, store }
+import "draw.jhp" { Pen, pt, close, poly, mirror, pick }
+import "style.jhp" { CELL }
+
+const AXIS = 304
+
+fn arrow(p: *Pen, double: bool) {
+    let h = pick(p, 37, 50)
+    let y = AXIS
+    let r = 2 * CELL - 79
+    let rear = r - 309
+    let bevel = h * 3 / 2
+    let inner = r - h * 2 - bevel
+    let step = if double { 99 } else { 0 }
+    let l = 78
+    pt(p, r, y + h / 2)
+    pt(p, rear, y + 309 + h / 2)
+    pt(p, rear - bevel, y + 309 - h)
+    pt(p, inner - step, y + step + h)
+    pt(p, l, y + step + h)
+    if double {
+        pt(p, l, y + step - h)
+        pt(p, inner - step + 2*h, y + step - h)
+        pt(p, inner + h, y)
+        pt(p, inner - step + 2*h, y - step + h)
+        pt(p, l, y - step + h)
+    }
+    pt(p, l, y - step - h)
+    pt(p, inner - step, y - step - h)
+    pt(p, rear - bevel, y - 309 + h)
+    pt(p, rear, y - 309 - h / 2)
+    pt(p, r, y - h / 2)
+    close(p)
+}
+
+fn equals(p: *Pen, negated: bool) {
+    let h = pick(p, 38, 51)
+    let l = 92
+    let r = 2 * CELL - l
+    for y in [AXIS - 99, AXIS + 99] {
+        poly(p, [[l+15,y+h],[r,y+h],[r-15,y-h],[l,y-h]])
+    }
+    if negated {
+        let w = pick(p, 90, 123)
+        poly(p, [[352,5],[352+w,5],[808,603],[808-w,603]])
+    }
+}
+
+fn compare(p: *Pen) {
+    let x = pick(p, 113, 155)
+    let l = 192
+    let r = 2 * CELL - l
+    let h = pick(p, 37, 50)
+    let y = 427
+    poly(p, [[l,y+h], [r,y+234+h], [r,y+234-h-4], [l+x,y],
+             [r,y-234+h+4], [r,y-234-h], [l,y-h]])
+    poly(p, [[l,40-h], [l+14,40+h], [r,40+h], [r-14,40-h]])
+}
+
+// The pipeline in Jihoop is an upright bar followed by a chevron.
+// Leave a break at each corner so the two source characters stay visible.
+fn pipe(p: *Pen) {
+    let d = pick(p, 41, 56)
+    let y = AXIS
+    let l = 277
+    let a = l + 2*d + 62
+    let r = 948
+    poly(p, [[l,y-318],[l,y+318],[l+2*d,y+318],[l+2*d,y-318]])
+    poly(p, [[a,y+313],[r,y+d],[r,y-d],[a,y-313],[a,y-313+2*d+8],
+             [r-3*d,y],[a,y+313-2*d-8]])
+}
+
+fn operator(p: *Pen, pair: str) {
+    if pair == "->" || pair == "=>" || pair == "<-" {
+        arrow(p, pair == "=>")
+        if pair == "<-" { mirror(p, 2 * CELL) }
+    } else if pair == "<=" || pair == ">=" {
+        compare(p)
+        if pair == ">=" { mirror(p, 2 * CELL) }
+    } else if pair == "|>" { pipe(p) }
+    else { equals(p, pair == "!=") }
+}
+
+// OpenType GSUB. Both scripts share a language system with one standard
+// 'liga' feature. It points to a single type 4 lookup in coverage order.
+fn header(b: *Buffer) {
+    words(b, [1, 0, 10, 36, 50])
+    word(b, 2)
+    append(b, "DFLT", 4)
+    word(b, 14)
+    append(b, "latn", 4)
+    words(b, [14, 4, 0, 0, 0xffff, 1, 0])
+    word(b, 1)
+    append(b, "liga", 4)
+    words(b, [8, 0, 1, 0])
+    words(b, [1, 4, 4, 0, 1, 8])
+}
+
+pub fn operators(f: *Font) -> *Buffer {
+    // First glyph IDs must be sorted in the coverage table.
+    let pairs = [['!', '='], ['-', '>'], ['<', '-'], ['<', '='],
+                 ['=', '='], ['=', '>'], ['>', '='], ['|', '>']]
+    let sets = buffer(f.mem)
+    let coverage = buffer(f.mem)
+    let offsets = vec.new(i64, f.mem)
+    var start = 0
+    while start < pairs.len {
+        let left = pairs[start][0]
+        var end = start + 1
+        while end < pairs.len {
+            if pairs[end][0] != left { break }
+            end += 1
+        }
+        word(coverage, f.ids[left as i64])
+        vec.push(offsets, sets.len)
+        let count = end - start
+        word(sets, count)
+        for i in 0..count { word(sets, 2 + 2 * count + 6 * i) }
+        for i in start..end {
+            let pair = pairs[i]
+            operator(f.p, str(pair[..]))
+            let glyph = store(f, -1, 2 * CELL)
+            words(sets, [glyph, 2, f.ids[pair[1] as i64]])
+        }
+        start = end
+    }
+    let b = buffer(f.mem)
+    header(b)
+    let n = coverage.len / 2
+    words(b, [1, 6 + 2 * n, n])
+    for i in 0..n {
+        word(b, 10 + 4 * n + offsets.data[i])
+    }
+    words(b, [1, n])
+    append(b, coverage.data, coverage.len)
+    append(b, sets.data, sets.len)
+    b
+}

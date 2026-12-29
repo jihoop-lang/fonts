@@ -1,0 +1,568 @@
+// Gori uses the same 540-unit waist in both families. Round shoulders
+// rise another ten units. Stems get more room in the proportional face.
+import "draw.jhp" { Pen, pt, q, turn, close, cut, box, poly, ring, dot, mirror, pick, width }
+import "style.jhp" { CELL }
+import std.io { fatal }
+import "italic.jhp" { italic_a, italic_e, italic_k, italic_y }
+
+fn stem(p: *Pen) = pick(p, 88, 128)
+fn bar(p: *Pen) = pick(p, 77, 108)
+fn inset(p: *Pen) = width(p, pick(p, 68, 59), pick(p, 76, 66))
+fn round_side(p: *Pen) = width(p, pick(p, 46, 40), pick(p, 60, 51))
+
+// The upper and lower joins of b dip towards the stem. This leaves a
+// wedge of white at the junction even in a short, heavy bowl.
+fn bowl(p: *Pen, c: u8) -> i64 {
+    let advance = width(p, pick(p, 591, 606), CELL)
+    let l = inset(p)
+    let x = l + stem(p)
+    let r = advance - round_side(p)
+    let u = r - pick(p, 91, 131)
+    let center = (x + r) / 2 - 22
+    let inside = (x + u) / 2 - 2
+    let h = bar(p)
+    let asc = c == 'b' || c == 'd'
+    let serif = pick(p, 17, 21)
+    let join = pick(p, 462, 476)
+    let neck = pick(p, 347, 320)
+    pt(p, l, if asc { 756 } else { 540 })
+    if asc {
+        pt(p, x, 756)
+        pt(p, x, join)
+    } else {
+        pt(p, x - serif, 540)
+        pt(p, x - 4, join - 6)
+    }
+    q(p, x + 48, 550, center, 550)
+    turn(p, r, 550, r, 298)
+    pt(p, r, 243)
+    turn(p, r, -10, center, -10)
+    q(p, x + 48, -10, if asc { x - 4 } else { x }, 540 - join)
+    if asc {
+        pt(p, x - serif, 0)
+        pt(p, l, 0)
+    } else {
+        pt(p, x, -212)
+        pt(p, l, -212)
+    }
+    close(p)
+    pt(p, x, neck)
+    q(p, x + 32, 550 - h, inside, 550 - h)
+    turn(p, u, 550 - h, u, 298)
+    pt(p, u, 242)
+    turn(p, u, h - 10, inside, h - 10)
+    q(p, x + 32, h - 10, x, 540 - neck)
+    cut(p)
+    if c == 'd' || c == 'q' { mirror(p, advance) }
+    advance
+}
+
+// A two-storey a with a generous opening above the cross stroke. The
+// shoulder and foot meet at different angles on the outside of the stem.
+fn lower_a(p: *Pen) -> i64 {
+    let advance = width(p, pick(p, 552, 574), CELL)
+    let r = advance - inset(p) + 2
+    let x = r - stem(p)
+    let l = width(p, 39, 65) - pick(p, 0, 7)
+    let m = (l + r) / 2 + 4
+    let h = pick(p, 70, 94)
+    let mid = pick(p, 318, 323)
+    let y = pick(p, 144, 161)
+    pt(p, l + 28, 478)
+    q(p, l + 98, 550, m + 10, 550)
+    turn(p, r, 550, r, 349)
+    pt(p, r, 0)
+    pt(p, x + 14, 0)
+    pt(p, x + 4, pick(p, 72, 59))
+    q(p, x - 45, -10, m - 42, -10)
+    turn(p, l, -10, l, y)
+    turn(p, l, mid, m + 14, mid)
+    pt(p, x, mid)
+    pt(p, x, 352)
+    turn(p, x, 550 - bar(p), m, 550 - bar(p))
+    q(p, l + pick(p, 114, 132), 550 - bar(p), l + pick(p, 72, 88), pick(p, 417, 392))
+    close(p)
+
+    let left = l + stem(p)
+    pt(p, x, mid - h)
+    pt(p, m + 14, mid - h)
+    turn(p, left, mid - h, left, y)
+    q(p, left, h - 10, m - 20, h - 10)
+    q(p, x - 47, h - 10, x, y + 12)
+    cut(p)
+    advance
+}
+
+fn lower_c(p: *Pen) -> i64 {
+    let advance = width(p, pick(p, 515, 533), CELL)
+    let l = width(p, 46, 68) - pick(p, 0, 8)
+    let x = l + pick(p, 91, 131)
+    let r = advance - width(p, 23, 56)
+    let m = (l + r) / 2 + 18
+    let d = pick(p, 52, 75)
+    let h = bar(p)
+    pt(p, r - 3, 457)
+    pt(p, r - d - 3, 457 - h + 20)
+    q(p, m + 81, 550 - h, m + 4, 550 - h)
+    turn(p, x, 550 - h, x, 290)
+    pt(p, x, 250)
+    turn(p, x, h - 10, m + 4, h - 10)
+    q(p, m + 81, h - 10, r - d, 85 + h - 20)
+    pt(p, r, 85)
+    q(p, r - 70, -10, m, -10)
+    turn(p, l, -10, l, 247)
+    pt(p, l, 293)
+    turn(p, l, 550, m, 550)
+    q(p, r - 70, 550, r - 3, 457)
+    close(p)
+    advance
+}
+
+fn lower_e(p: *Pen) -> i64 {
+    let advance = width(p, pick(p, 566, 587), CELL)
+    let l = round_side(p)
+    let r = advance - l + 2
+    let x = l + pick(p, 91, 131)
+    let m = (l + r) / 2
+    let bottom = pick(p, 240, 231)
+    let top = bottom + pick(p, 68, 89)
+    let h = pick(p, 74, 102)
+    pt(p, x, bottom)
+    turn(p, x + 3, h - 10, m + 23, h - 10)
+    q(p, r - 117, h - 10, r - pick(p, 69, 90), pick(p, 126, 151))
+    pt(p, r - 20, 67)
+    q(p, r - 95, -10, m + 13, -10)
+    turn(p, l, -10, l, 247)
+    pt(p, l, 295)
+    turn(p, l, 550, m, 550)
+    turn(p, r, 550, r, 299)
+    pt(p, r, bottom)
+    close(p)
+
+    pt(p, x, top)
+    turn(p, x + 5, 550 - h, m, 550 - h)
+    turn(p, r - pick(p, 86, 123), 550 - h, r - pick(p, 86, 123), top)
+    cut(p)
+    advance
+}
+
+// The descender of g turns back towards the start of the word. A flatter
+// lower curve in the bowl leaves light between the two horizontal strokes.
+fn lower_g(p: *Pen) -> i64 {
+    let advance = width(p, pick(p, 587, 606), CELL)
+    let l = round_side(p)
+    let u = l + pick(p, 91, 131)
+    let r = advance - inset(p)
+    let x = r - stem(p)
+    let m = (l + x) / 2 + 21
+    let inside = (u + x) / 2
+    let h = bar(p)
+    let foot = pick(p, 20, 26)
+    pt(p, r, 540)
+    pt(p, r, 12)
+    turn(p, r, -220, m + 12, -220)
+    q(p, l + 91, -220, l + 18, -156)
+    pt(p, l + pick(p, 59, 75), -156 + h - 12)
+    q(p, l + 113, -220 + h, m + 15, -220 + h)
+    turn(p, x, -220 + h, x, 12)
+    pt(p, x, pick(p, 97, 89))
+    q(p, x - 47, foot, m, foot)
+    turn(p, l, foot, l, 269)
+    pt(p, l, 304)
+    turn(p, l, 550, m, 550)
+    q(p, x - 52, 550, x + 4, pick(p, 459, 476))
+    pt(p, x + 17, 540)
+    close(p)
+
+    pt(p, x, pick(p, 352, 329))
+    q(p, x - 34, 550 - h, inside, 550 - h)
+    turn(p, u, 550 - h, u, 300)
+    pt(p, u, 268)
+    turn(p, u, foot + h, inside, foot + h)
+    q(p, x - 34, foot + h, x, pick(p, 218, 236))
+    cut(p)
+    advance
+}
+
+fn lower_s(p: *Pen) -> i64 {
+    let advance = width(p, pick(p, 497, 525), CELL)
+    let l = width(p, 33, 72)
+    let r = advance - l
+    let m = advance / 2
+    let h = pick(p, 71, 100)
+    let w = pick(p, 87, 120)
+    let a = l + w + 15
+    let b = r - w
+    let thick = pick(p, 43, 61)
+    let up = 273 + thick
+    let down = 273 - thick
+    pt(p, r - 16, 469)
+    pt(p, r - pick(p, 65, 84), 469 - h + 14)
+    q(p, m + 79, 550 - h, m + 4, 550 - h)
+    turn(p, a, 550 - h, a, 395)
+    q(p, a, up + (m - a) * 23 / 100, m - 31, up + 7)
+    pt(p, m + 47, up - 11)
+    q(p, r, up - (r - m) * 23 / 100, r, 155)
+    turn(p, r, -10, m - 6, -10)
+    q(p, l + 75, -10, l, 86)
+    pt(p, l + pick(p, 51, 71), 86 + h - 14)
+    q(p, l + 107, h - 10, m, h - 10)
+    turn(p, b, h - 10, b, 147)
+    q(p, b, down - (b - m) * 23 / 100, m + 31, down - 7)
+    pt(p, m - 47, down + 11)
+    q(p, l + 15, down + (m - l - 15) * 23 / 100, l + 15, 390)
+    turn(p, l + 15, 550, m + 7, 550)
+    q(p, r - 83, 550, r - 16, 469)
+    close(p)
+    advance
+}
+
+// Sharpen just the outside of each join. The inside opens lower down,
+// giving the shoulder a taper where it leaves the upright.
+fn arch(p: *Pen, c: u8) -> i64 {
+    let two = c == 'm'
+    let advance = if two { width(p, pick(p, 866, 898), CELL) }
+                  else { width(p, pick(p, 590, 606), CELL) }
+    let compact = two && p.mono
+    let l = if compact { pick(p, 51, 43) } else { inset(p) }
+    let w = if compact { pick(p, 75, 104) } else { stem(p) }
+    let h = if compact { pick(p, 72, 95) } else { bar(p) }
+    let count = if two { 2 } else { 1 }
+    let span = (advance - 2 * l - w) / count
+    let d = if compact { 19 } else { 44 }
+    pt(p, l, 0)
+    if c == 'h' {
+        pt(p, l, 756)
+        pt(p, l + w, 756)
+    } else {
+        pt(p, l, 540)
+        pt(p, l + w - pick(p, 15, 19), 540)
+    }
+    for i in 0..count {
+        let x = l + w + i * span
+        let m = x + (span - w) / 2
+        if i == 0 {
+            pt(p, x - (if c == 'h' { 0 } else { 4 }), pick(p, 459, 471))
+        }
+        q(p, x + d, 550, m + d / 2, 550)
+        if i + 1 < count {
+            q(p, x + span - d, 550, x + span - d / 4, pick(p, 447, 460))
+        } else {
+            turn(p, x + span, 550, x + span, if compact { 383 } else { 344 })
+            pt(p, x + span, 0)
+        }
+    }
+    for j in 0..count {
+        let x = l + w + (count - 1 - j) * span
+        let r = x + span - w
+        let y = if compact { 377 } else { 331 }
+        pt(p, r, 0)
+        pt(p, r, y)
+        turn(p, r, 550 - h, (x + r) / 2 + d / 3, 550 - h)
+        q(p, x + d / 2, 550 - h, x, pick(p, 351, 321))
+        pt(p, x, 0)
+    }
+    close(p)
+    if c == 'u' {
+        for i in 0..p.points.len {
+            let v = p.points.data + i
+            v.x = advance - v.x
+            v.y = 540 - v.y
+        }
+    }
+    advance
+}
+
+fn lower_r(p: *Pen) -> i64 {
+    let advance = width(p, pick(p, 384, 412), CELL)
+    let l = width(p, inset(p), pick(p, 103, 88))
+    let r = advance - width(p, 14, 61)
+    let x = l + stem(p)
+    let m = (x + r) / 2 + width(p, 40, -2)
+    pt(p, l, 0)
+    pt(p, l, 540)
+    pt(p, x - 18, 540)
+    pt(p, x - 5, pick(p, 431, 452))
+    q(p, x + 44, 550, m, 550)
+    if p.mono {
+        turn(p, r, 550, r, 375)
+        let inner = r - stem(p) + 6
+        pt(p, inner, 356)
+        q(p, inner, 548 - stem(p), m - 6, 548 - stem(p))
+    } else {
+        q(p, r - 24, 550, r, 540)
+        pt(p, r - 10, 536 - stem(p))
+        q(p, r - 39, 548 - stem(p), m - 12, 548 - stem(p))
+    }
+    q(p, x + 32, 548 - stem(p), x, pick(p, 315, 273))
+    pt(p, x, 0)
+    close(p)
+    advance
+}
+
+fn lower_f(p: *Pen) -> i64 {
+    let advance = width(p, pick(p, 371, 408), CELL)
+    let l = width(p, 111, pick(p, 196, 182))
+    let x = l + stem(p)
+    let r = width(p, advance - 8, 540)
+    let h = bar(p)
+    let mid = if p.mono { 400 } else { l + stem(p) + 87 }
+    let end = if p.italic { -60 } else { 0 }
+    pt(p, l, end)
+    pt(p, l, 572)
+    turn(p, l, 766, mid, 766)
+    q(p, r - 58, 766, r, 743)
+    pt(p, r - 19, 743 - h)
+    q(p, r - 67, 766 - h, mid + 5, 766 - h)
+    turn(p, x, 766 - h, x, 575)
+    pt(p, x, end)
+    if p.italic {
+        turn(p, x, -220, 86, -220)
+        pt(p, 42, -220)
+        pt(p, 60, h - 220)
+        q(p, l, h - 220, l, end)
+    }
+    close(p)
+    let far = width(p, advance - 36, 501)
+    let left = width(p, 21, 48)
+    poly(p, [[left,540], [far,540], [far - 15,540 - h], [left,540 - h]])
+    advance
+}
+
+fn lower_t(p: *Pen) -> i64 {
+    let advance = width(p, pick(p, 402, 428), CELL)
+    let l = width(p, 111, pick(p, 173, 159))
+    let x = l + stem(p)
+    let r = advance - width(p, 23, 54)
+    let h = bar(p)
+    let mid = (x + r) / 2 - 5
+    pt(p, l, 668)
+    pt(p, x, 692)
+    pt(p, x, 174)
+    turn(p, x, h - 10, mid + 10, h - 10)
+    q(p, r - 52, h - 10, r - 12, h + 13)
+    pt(p, r + 6, 21)
+    q(p, r - 40, -10, mid, -10)
+    turn(p, l, -10, l, 163)
+    close(p)
+    let left = width(p, 20, 41)
+    poly(p, [[left,540], [r - 11,540], [r - 26,540 - h], [left,540 - h]])
+    advance
+}
+
+// A broad foot on i, a descending return on j and a curved exit on l.
+// The upper flags belong to the fixed-pitch versions only.
+fn narrow(p: *Pen, c: u8, dotted: bool) -> i64 {
+    let tall = c == 'l'
+    let advance = if p.mono { CELL } else if tall { pick(p, 290, 335) } else { pick(p, 240, 278) }
+    let center = if !p.mono { advance / 2 - (if tall { 32 } else { 0 }) }
+                 else if c == 'j' { 354 } else if tall || p.italic { 270 } else { 313 }
+    let h = bar(p)
+    let l = center - stem(p) / 2
+    let r = center + stem(p) / 2
+    let t = if tall { 756 } else { 540 }
+    let flag = if p.mono { if c == 'j' { 109 } else { 83 } } else { l }
+    if dotted { dot(p, center, 704, pick(p, 60, 75)) }
+    if !p.mono && c == 'i' {
+        box(p, l, 0, r, t)
+        return advance
+    }
+    pt(p, flag, t)
+    pt(p, r, t)
+    if c == 'j' {
+        let start = width(p, -47, 56)
+        let mid = width(p, 16, 209)
+        pt(p, r, -39)
+        turn(p, r, -220, mid, -220)
+        q(p, start + 23, -220, start, -204)
+        pt(p, start + 14, h - 204)
+        q(p, start + 45, h - 220, mid + 2, h - 220)
+        turn(p, l, h - 220, l, -36)
+    } else if tall || p.italic {
+        let end = advance - width(p, 16, 64)
+        let mid = (r + end) / 2
+        pt(p, r, 163)
+        turn(p, r, h - 7, mid + 9, h - 7)
+        pt(p, end, h - 7)
+        pt(p, end - 16, -7)
+        pt(p, mid, -7)
+        turn(p, l, -7, l, 155)
+    } else {
+        pt(p, r, h)
+        pt(p, 506, h)
+        pt(p, 506, 0)
+        pt(p, 80, 0)
+        pt(p, 80, h)
+        pt(p, l, h)
+    }
+    if p.mono {
+        pt(p, l, t - h)
+        pt(p, flag, t - h)
+    } else { pt(p, l, t) }
+    close(p)
+    advance
+}
+
+pub fn dotless(p: *Pen, c: u8) -> i64 { narrow(p, c, false) }
+
+fn lower_k(p: *Pen) -> i64 {
+    let advance = width(p, pick(p, 536, 574), CELL)
+    let l = inset(p)
+    let x = l + stem(p)
+    let r = advance - width(p, 15, 45)
+    let m = width(p, 190, 210)
+    let top = 284 + bar(p) / 2
+    let bottom = top - bar(p)
+    let d = pick(p, 109, 155)
+    let joint = m + d - 5
+    pt(p, l, 756)
+    pt(p, x, 756)
+    pt(p, x, top)
+    pt(p, m, top)
+    q(p, m + 38, top, m + 68, top + 37)
+    pt(p, r - d - 14, 540)
+    pt(p, r - 14, 540)
+    pt(p, joint + 55, 333)
+    q(p, joint + 29, 299, joint, 288)
+    q(p, joint + 34, 275, joint + 62, 233)
+    pt(p, r, 0)
+    pt(p, r - d, 0)
+    pt(p, m + 68, bottom - 40)
+    q(p, m + 39, bottom, m, bottom)
+    pt(p, x, bottom)
+    pt(p, x, 0)
+    pt(p, l, 0)
+    close(p)
+    advance
+}
+
+fn lower_v(p: *Pen) -> i64 {
+    let advance = width(p, pick(p, 513, 551), CELL)
+    let l = width(p, 14, 46)
+    let r = advance - l
+    let x = advance / 2
+    let w = pick(p, 95, 135)
+    let foot = pick(p, 51, 70)
+    pt(p, l, 540)
+    pt(p, l + w, 540)
+    pt(p, x + 2, pick(p, 94, 134))
+    pt(p, r - w + 5, 540)
+    pt(p, r, 540)
+    pt(p, x + foot, 0)
+    pt(p, x - foot + 41, 0)
+    q(p, x - foot, 0, x - foot - 15, 44)
+    close(p)
+    advance
+}
+
+fn lower_w(p: *Pen) -> i64 {
+    if p.mono {
+        let l = pick(p, 25, 19)
+        let edge = pick(p, 85, 112)
+        let low = pick(p, 114, 163)
+        let inset = pick(p, 44, 58)
+        poly(p, [[l,540], [l+edge,540], [158,low], [290-inset,408],
+                 [290+inset,408], [422,low], [CELL-l-edge,540], [CELL-l,540],
+                 [474,0], [422-inset-8,0], [290,pick(p, 295, 258)],
+                 [158+inset+8,0], [106,0]])
+        return CELL
+    }
+    let m = pick(p, 378, 405)
+    let w = pick(p, 92, 131)
+    let base = pick(p, 113, 159)
+    let d = pick(p, 45, 61)
+    poly(p, [[18,540],[18+w,540],[m-164,base],[m-d,540],[m+d,540],
+             [m+164,base],[2*m-18-w,540],[2*m-18,540],[m+167+d,0],
+             [m+167-d,0],[m,pick(p,421,387)],[m-167+d,0],[m-167-d,0]])
+    2 * m
+}
+
+fn lower_x(p: *Pen) -> i64 {
+    let advance = width(p, pick(p, 524, 559), CELL)
+    let l = width(p, 13, 43)
+    let r = advance - l
+    let m = advance / 2
+    let w = pick(p, 104, 149)
+    let d = pick(p, 52, 72)
+    let h = pick(p, 65, 91)
+    poly(p, [[l+12,540],[l+12+w,540],[m+2,273+h],[r-6-w,540],[r-12,540],
+             [m+d,279],[r,0],[r-w,0],[m-2,271-h],[l+w-6,0],[l,0],[m-d,273]])
+    advance
+}
+
+fn lower_y(p: *Pen) -> i64 {
+    let advance = width(p, pick(p, 514, 550), CELL)
+    let l = width(p, 12, 45)
+    let r = advance - l
+    let m = advance / 2
+    let w = pick(p, 95, 135)
+    let h = bar(p)
+    pt(p, l, 540)
+    pt(p, l + w + 4, 540)
+    pt(p, m + 9, pick(p, 113, 157))
+    pt(p, r - w, 540)
+    pt(p, r, 540)
+    pt(p, m + pick(p, 28, 51), -42)
+    q(p, m - 28, -220, l + 93, -220)
+    pt(p, l + 15, -220)
+    pt(p, l + 32, h - 220)
+    pt(p, l + 87, h - 220)
+    q(p, m - pick(p, 93, 122), h - 220, m - pick(p, 52, 74), -31)
+    pt(p, m - pick(p, 41, 63), 0)
+    close(p)
+    advance
+}
+
+fn lower_z(p: *Pen) -> i64 {
+    let advance = width(p, pick(p, 497, 534), CELL)
+    let l = width(p, 30, 66)
+    let r = advance - l
+    let h = bar(p)
+    let cut = pick(p, 113, 162)
+    pt(p, l + 13, 540)
+    pt(p, r, 540)
+    pt(p, r, 540 - h + 15)
+    pt(p, l + cut, h)
+    pt(p, r + 4, h)
+    pt(p, r - 11, 0)
+    pt(p, l, 0)
+    pt(p, l, h - 28)
+    q(p, l, h - 9, l + 15, h + 11)
+    pt(p, r - cut, 540 - h)
+    pt(p, l - 2, 540 - h)
+    close(p)
+    advance
+}
+
+pub fn lower(p: *Pen, c: u8) -> i64 {
+    if p.italic {
+        if c == 'a' { italic_a(p); return CELL }
+        if c == 'e' { italic_e(p); return CELL }
+        if c == 'k' { italic_k(p); return CELL }
+        if c == 'y' { italic_y(p); return CELL }
+    }
+    if c == 'a' { return lower_a(p) }
+    if c == 'b' || c == 'd' || c == 'p' || c == 'q' { return bowl(p, c) }
+    if c == 'c' { return lower_c(p) }
+    if c == 'e' { return lower_e(p) }
+    if c == 'f' { return lower_f(p) }
+    if c == 'g' { return lower_g(p) }
+    if c == 'h' || c == 'm' || c == 'n' || c == 'u' { return arch(p, c) }
+    if c == 'i' || c == 'j' || c == 'l' { return narrow(p, c, c != 'l') }
+    if c == 'k' { return lower_k(p) }
+    if c == 'o' {
+        let side = round_side(p)
+        let advance = width(p, pick(p, 578, 598), CELL)
+        ring(p, side, -10, advance - side, 550, pick(p, 91, 131), bar(p))
+        return advance
+    }
+    if c == 'r' { return lower_r(p) }
+    if c == 's' { return lower_s(p) }
+    if c == 't' { return lower_t(p) }
+    if c == 'v' { return lower_v(p) }
+    if c == 'w' { return lower_w(p) }
+    if c == 'x' { return lower_x(p) }
+    if c == 'y' { return lower_y(p) }
+    if c == 'z' { return lower_z(p) }
+    fatal("unknown lowercase")
+}

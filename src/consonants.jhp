@@ -1,0 +1,307 @@
+// Outlines for initial, final and isolated Korean consonants. Each drawing
+// fills its given ink box. Heights affect the counters and stroke contrast.
+import std.io { fatal }
+import "draw.jhp" { Pen, pt, q, close, cut, box, ring, poly, pick }
+
+fn min(a: i64, b: i64) = if a < b { a } else { b }
+fn max(a: i64, b: i64) = if a > b { a } else { b }
+
+// Beside a vertical vowel the open stroke turns up a little as it leaves
+// the elbow. With a horizontal vowel keep a level foot for the join.
+fn elbow(p: *Pen, l: i64, b: i64, r: i64, t: i64, w: i64, h: i64, side: bool) {
+    let a = min(w + 25, (r - l) / 3)
+    let u = if side { min((r - l) / 14, 33) } else { 0 }
+    let x = l + w + 20
+    pt(p, l, t)
+    pt(p, l + w, t)
+    pt(p, l + w, b + h + 20)
+    q(p, l + w, b + h, x, b + h)
+    q(p, (x + r) / 2, b + h, r - u / 3, b + h + u)
+    pt(p, r, b + u)
+    q(p, (x + r) / 2, b, l + a, b)
+    q(p, l, b, l, b + a)
+    close(p)
+}
+
+// The bent leg of ㄱ opens out to the left beside a vertical vowel.
+// The stacked form leaves room for ㅗ and ㅛ below the shoulder.
+fn hook(p: *Pen, l: i64, b: i64, r: i64, t: i64, w: i64, h: i64, side: bool) {
+    let height = t - b
+    let span = r - l
+    let a = min(h + 14, span / 3)
+    pt(p, l + 12, t)
+    pt(p, r - a, t)
+    q(p, r, t, r, t - a)
+    if side {
+        let narrow = height > span * 3 / 2
+        let tip = if narrow { w * 4 / 5 } else { w * 9 / 16 }
+        q(p, r - span / 17, b + height / 3, l + tip, b)
+        pt(p, l, b + (if narrow { h * 2 / 3 } else { h - 4 }))
+        q(p, r - w - span / 17, b + height * 39 / 100, r - w, t - h - 14)
+    } else {
+        let lean = min((height - h) / 8, span / 12)
+        q(p, r, b + height / 3, r - lean, b)
+        pt(p, r - w - lean, b + 5)
+        q(p, r - w, b + height / 3, r - w, t - h - 14)
+    }
+    q(p, r - w, t - h, r - w - 14, t - h)
+    pt(p, l, t - h)
+    close(p)
+}
+
+// The long return of ㄹ echoes ㄱ and ㄴ. Keep both inside corners
+// small to make room for two distinct channels even in a final cluster.
+fn return_stroke(p: *Pen, l: i64, b: i64, r: i64, t: i64, w: i64, h: i64, side: bool) {
+    let mid = (t + b - h) / 2 + 3
+    let a = min(h + 17, (t - b) / 4)
+    let u = if side { min((r - l) / 17, 25) } else { 0 }
+    pt(p, l + 12, t)
+    pt(p, r - a, t)
+    q(p, r, t, r, t - a)
+    pt(p, r, mid)
+    pt(p, l + w, mid)
+    pt(p, l + w, b + h + 13)
+    q(p, l + w, b + h, l + w + 13, b + h)
+    q(p, (l + r + w) / 2, b + h, r + 5, b + h + u)
+    pt(p, r + 12, b + u)
+    q(p, (l + r + w) / 2, b, l + a, b)
+    q(p, l, b, l, b + a)
+    pt(p, l, mid + h)
+    pt(p, r - w, mid + h)
+    pt(p, r - w, t - h - 13)
+    q(p, r - w, t - h, r - w - 13, t - h)
+    pt(p, l, t - h)
+    close(p)
+}
+
+// Two opposite corners turn on ㅁ. The open ㅂ retains only the lower one.
+fn frame(p: *Pen, l: i64, b: i64, r: i64, t: i64, w: i64, h: i64, open: bool, side: bool) {
+    let a = min(w + 17, (r - l) / 3)
+    let line = if open && !side { min(h, (t - b) * pick(p, 21, 24) / 100) } else { h }
+    // Carry the ㅓ arm across ㅂ at the same height in 버 and 번.
+    let y = if side { (if b < 250 { 380 } else { 540 }) - line / 2 }
+            else { b + line + (t - b - 2 * line) * 53 / 100 }
+    pt(p, l, t)
+    if open {
+        pt(p, l + w, t)
+        pt(p, l + w, y + line)
+        pt(p, r - w, y + line)
+        pt(p, r - w, t)
+        pt(p, r, t)
+    } else {
+        pt(p, r - a, t)
+        q(p, r, t, r, t - a)
+    }
+    pt(p, r, b)
+    pt(p, l + a, b)
+    q(p, l, b, l, b + a)
+    close(p)
+    let top = if open { y } else { t - h }
+    let d = min(17, (top - b - line) / 4)
+    pt(p, l + w, top)
+    pt(p, r - w - d, top)
+    q(p, r - w, top, r - w, top - d)
+    pt(p, r - w, b + line)
+    pt(p, l + w + d, b + line)
+    q(p, l + w, b + line, l + w, b + line + d)
+    cut(p)
+}
+
+// A double ㅆ shares a single tapering middle stroke. Drawing the center
+// here avoids the two crossing feet left by overlapping small ㅅ forms.
+fn fork(p: *Pen, l: i64, b: i64, r: i64, t: i64, w: i64, h: i64, pair: bool) {
+    let height = t - b
+    let span = r - l
+    let mid = (l + r) / 2
+    let dx = if pair { span * 20 / 100 } else { 0 }
+    let a = mid - dx
+    let z = mid + dx
+    let arm = r - z
+    let total = height + 2 * arm
+    if total <= 0 { fatal("inverted fork") }
+    let tip = w * (height + arm) / total
+    let lift = h * (height / 2 + 2 * arm) / total
+    let rise = min(height / 6, h + 13)
+    let join = b + height * 58 / 100 - min(h / 2, height / 10)
+    let knee = b + height * 43 / 100
+    let d = arm / 4
+    pt(p, a - w / 2, t)
+    if pair {
+        let valley = b + min(height * 51 / 100, h * 2)
+        pt(p, a + w / 2, t)
+        pt(p, a + w / 2, t - rise)
+        q(p, a + w / 2, knee + h / 2, mid, valley)
+        q(p, z - w / 2, knee + h / 2, z - w / 2, t - rise)
+        pt(p, z - w / 2, t)
+    }
+    pt(p, z + w / 2, t)
+    pt(p, z + w / 2, t - rise)
+    q(p, z + w / 2, knee, r, b + lift)
+    pt(p, r - tip, b)
+    q(p, z + d, b + height * 18 / 100, z, join)
+    if pair {
+        q(p, z - dx / 3, b + height / 5, mid, b + 5)
+        q(p, a + dx / 3, b + height / 5, a, join)
+    }
+    q(p, a - d, b + height * 18 / 100, l + tip, b)
+    pt(p, l, b + lift)
+    q(p, a - w / 2, knee, a - w / 2, t - rise)
+    close(p)
+}
+
+// Split the sweep of ㅈ near its midpoint. Its two surviving pieces
+// end precisely on the right arm. The split widens as the form flattens.
+fn along(a: i64, c: i64, b: i64, k: i64) -> i64 {
+    let j = 100 - k
+    (a * j * j + 2 * c * k * j + b * k * k) / 10000
+}
+
+fn sweep(p: *Pen, l: i64, b: i64, r: i64, t: i64, w: i64, h: i64, pair: bool) {
+    let span = r - l
+    let y = t - h
+    let height = y - b
+    let flat = span > height * 2
+    let x = r - span * (if pair { 9 } else if flat { 16 } else { 11 }) / 100
+    let tip = min(w * 3 / 5, span / 7)
+    let lift = h - 2
+    let dx = min(w, span / (if pair { 6 } else { 5 }))
+    let cx = x - span * (if pair { 11 } else if flat { 13 } else { 16 }) / 100
+    let cy = b + height * (if flat { 37 } else { 39 }) / 100
+    let end = if pair { l + span / 2 } else { l + tip }
+    let length = x - end + height
+    let drop = y - cy
+    if length <= 0 || drop <= 0 { fatal("inverted sweep") }
+    let spread = min(14, max(6, min(w, h + 8) * 80 / length))
+    let upper = 50 - spread
+    let lower = 50 + spread
+    let ax = along(x, cx, end, upper)
+    let ay = along(y, cy, b, upper)
+    let bx = along(x, cx, end, lower)
+    let by = along(y, cy, b, lower)
+    pt(p, l + span / 13, t)
+    pt(p, x - h, t)
+    q(p, x + (x - cx) * h / drop, t, x, y)
+    q(p, x + (cx - x) * upper / 100, y + (cy - y) * upper / 100, ax, ay)
+    q(p, (ax + r) / 2, b + lift + height / 6, r, b + lift)
+    pt(p, r - tip, b)
+    q(p, (bx + r - tip) / 2, b + height / 7, bx, by)
+    q(p, cx + (end - cx) * lower / 100, cy + (b - cy) * lower / 100, end, b)
+    if pair {
+        let head = l + span * 52 / 100
+        let knee = l + span * 27 / 100
+        let fork = b + height * 40 / 100
+        q(p, end - span / 8, b + height / 6, knee, fork)
+        q(p, l + span / 5, b + height / 6, l + tip, b)
+        pt(p, l, b + lift)
+        q(p, head - dx - span / 9, cy + h, head - dx, y)
+        pt(p, l + span / 13 - 12, y)
+        close(p)
+        pt(p, head, y)
+        pt(p, x - dx, y)
+        q(p, x - dx - span / 14, b + height * 68 / 100, end + dx / 4, b + h * 3 / 2)
+        let rim = fork + h * 3 / 4
+        pt(p, knee + dx * 2 / 3, rim)
+        q(p, head - span / 22, (y + rim) / 2, head, y)
+        cut(p)
+    } else {
+        pt(p, l, b + lift)
+        q(p, cx - dx, cy + h, x - dx, y)
+        pt(p, l + span / 13 - 12, y)
+        close(p)
+    }
+}
+
+fn cap(p: *Pen, l: i64, r: i64, t: i64, h: i64) {
+    let x = (r - l) / 4
+    let d = min(h / 3, 22)
+    poly(p, [[l+x+d,t], [r-x+d/2,t], [r-x-d/2,t-h], [l+x-d/2,t-h]])
+}
+
+fn single(p: *Pen, k: str, l: i64, b: i64, r: i64, t: i64, w: i64, h: i64, side: bool) {
+    let span = r - l
+    let height = t - b
+    let mid = (t + b - h) / 2
+    if k == "ㄱ" || k == "ㅋ" {
+        hook(p, l, b, r, t, w, h, side)
+        if k == "ㅋ" {
+            let y = mid + (if side { height / 8 } else { 0 })
+            box(p, l + 4, y, if side { r - span / 7 - w / 4 } else { r - w / 2 }, y + h)
+        }
+    } else if k == "ㄴ" || k == "ㄷ" || k == "ㅌ" {
+        elbow(p, l, b, r, t, w, h, side)
+        if k != "ㄴ" { box(p, l, t - h, r - 12, t) }
+        if k == "ㅌ" { box(p, l + w / 2, mid, r - 25, mid + h) }
+    } else if k == "ㄹ" {
+        return_stroke(p, l, b, r, t, w, h, side)
+    } else if k == "ㅁ" || k == "ㅂ" {
+        frame(p, l, b, r, t, w, h, k == "ㅂ", side)
+    } else if k == "ㅅ" {
+        fork(p, l, b, r, t, w, h, false)
+    } else if k == "ㅇ" {
+        ring(p, l, b, r, t, w + 1, h + 1)
+    } else if k == "ㅈ" || k == "ㅊ" {
+        let over = min(h, height * pick(p, 15, 17) / 100)
+        let gap = min(52, height / 10)
+        let line = if k == "ㅊ" { t - over - gap } else { t }
+        if k == "ㅊ" { cap(p, l, r, t, over) }
+        sweep(p, l, b, r, line, w, min(h, (line - b) * pick(p, 23, 28) / 100), false)
+    } else if k == "ㅍ" {
+        let width = min(w, span * pick(p, 21, 25) / 100)
+        let dx = min(span / 6, min(102, (span - width * 2 - 62) / 2))
+        let u = if side { min(27, span / 17) } else { 0 }
+        box(p, l + 8, t - h, r - 8, t)
+        pt(p, l, b + h)
+        q(p, (l + r) / 2, b + h, r - u / 3, b + h + u)
+        pt(p, r, b + u)
+        q(p, (l + r) / 2, b, l, b)
+        close(p)
+        box(p, l + dx, b + h / 2, l + dx + width, t - h / 2)
+        box(p, r - dx - width, b + h / 2, r - dx, t - h / 2)
+    } else if k == "ㅎ" {
+        // Rein in the loop under the cap as the drawing gets shorter.
+        // Keep the counter open even in 훕 and 흙.
+        let line = min(h, height * pick(p, 13, 16) / 100)
+        let gap = min(height / 10, 50)
+        let top = t - 2 * line - gap - min(45, height / 12)
+        let inset = max(span / 10, span / 2 - height * pick(p, 55, 58) / 100)
+        cap(p, l, r, t, line)
+        box(p, l, t - 2 * line - gap, r, t - line - gap)
+        ring(p, l + inset, b, r - inset, top,
+             min(w, (span - 2 * inset) * pick(p, 20, 24) / 100),
+             min(h, (top - b) * pick(p, 28, 31) / 100))
+    } else { fatal("unknown consonant") }
+}
+
+pub fn consonant(p: *Pen, k: str, l: i64, b: i64, r: i64, t: i64, side: bool) {
+    let pair: [14]str =  ["ㄲ","ㄳ","ㄵ","ㄶ","ㄸ","ㄺ","ㄻ","ㄼ","ㄽ","ㄾ","ㄿ","ㅀ","ㅃ","ㅄ"]
+    let left: [14]str =  ["ㄱ","ㄱ","ㄴ","ㄴ","ㄷ","ㄹ","ㄹ","ㄹ","ㄹ","ㄹ","ㄹ","ㄹ","ㅂ","ㅂ"]
+    let right: [14]str = ["ㄱ","ㅅ","ㅈ","ㅎ","ㄷ","ㄱ","ㅁ","ㅂ","ㅅ","ㅌ","ㅍ","ㅎ","ㅂ","ㅅ"]
+    let height = t - b
+    let span = r - l
+    let w = min(pick(p, 84, 119), pick(p, 72, 93) + height / 26)
+    var h = min(pick(p, 74, 103), pick(p, 53, 66) + height / 21)
+    if k == "ㄹ" || k == "ㅌ" { h = min(h, height * pick(p, 20, 23) / 100) }
+    if k == "ㅅ" || k == "ㅈ" || k == "ㅊ" { h += 3 }
+
+    let gap = min(72, span / 8)
+    var width = min(w - pick(p, 4, 7), (span - gap) * pick(p, 20, 24) / 100)
+    var stroke = h - 3
+    if k == "ㅆ" { fork(p, l, b, r, t, width, stroke, true); return }
+    if k == "ㅉ" {
+        sweep(p, l, b, r, t, width, min(stroke, height * pick(p, 23, 27) / 100), true)
+        return
+    }
+    for i, name in pair {
+        if name != k { continue }
+        let mid = (l + r) / 2
+        if k == "ㅃ" { width = min(width, (span - gap) * pick(p, 14, 17) / 100) }
+        if left[i] == "ㄹ" || right[i] == "ㅌ" {
+            stroke = min(stroke, height * pick(p, 19, 22) / 100)
+        }
+        let lift = if k == "ㄲ" && side { height / 15 } else { 0 }
+        single(p, left[i], l, b + lift, mid - gap / 2, t, width, stroke, side)
+        single(p, right[i], mid + gap / 2, b, r, t, width, stroke, side)
+        return
+    }
+    single(p, k, l, b, r, t, w, h, side)
+}

@@ -1,0 +1,101 @@
+import std.arena as mem
+import std.string { view }
+import std.testing { expect, expect_equal }
+import std.vec
+import "../src/gori.jhp" { draw, generate }
+import "../src/glyphs.jhp" { Font, Glyph }
+import "../src/style.jhp" { styles, CELL }
+import "../src/truetype.jhp" { checksum }
+
+fn at(f: *Font, code: i64) -> Glyph {
+    let id = f.ids[code]
+    expect(id > 0 && id < f.glyphs.len)
+    f.glyphs.data[id]
+}
+
+// Keep all Latin cells aligned in Mono and tabular figures in both families.
+pub fn test_spacing() {
+    let a = mem.arena()
+    defer mem.release(a)
+    for s in styles() {
+        mem.reset_arena(a)
+        let f = draw(a, s)
+        expect_equal(f.gsub != null, s.mono)
+        expect_equal(at(f, 'i').width == at(f, 'W').width, s.mono)
+        for c in 48..58 { expect_equal(at(f, c).width, CELL) }
+        for g in vec.view(f.glyphs) {
+            expect(g.top <= 914 && g.bottom >= -246)
+            if s.mono {
+                expect(g.width == CELL || g.width == CELL * 2)
+                expect(g.left >= 0 && g.right <= g.width)
+            }
+        }
+        for c in 32..127 {
+            let g = at(f, c)
+            expect_equal(g.points == 0, c == 32)
+            if s.mono { expect_equal(g.width, CELL) }
+        }
+    }
+}
+
+// Every modern syllable shares two or three jamo and uses the same width as an isolated letter.
+pub fn test_hangul() {
+    let a = mem.arena()
+    defer mem.release(a)
+    for s in styles() {
+        mem.reset_arena(a)
+        let f = draw(a, s)
+        let wide = if s.mono { CELL * 2 } else { 1000 }
+        for c in 0x3131..0x318f {
+            let g = at(f, c)
+            expect_equal(g.width, wide)
+            expect_equal(g.points == 0, c == 0x3164)
+        }
+        for c in 0xac00..0xd7a4 {
+            let g = at(f, c)
+            expect_equal(g.width, wide)
+            expect_equal(g.parts, if (c - 0xac00) % 28 == 0 { 2 } else { 3 })
+            expect(g.contours >= g.parts && g.left >= 0 && g.right <= wide)
+        }
+        expect_equal(f.ids[0x1100], f.ids[0x3131])
+        expect_equal(f.ids[0x1161], f.ids[0x314f])
+        expect_equal(f.ids[0x11a8], f.ids[0x3131])
+        for c in [0x3008, 0x3009, 0x300c, 0x300d, 0xff08, 0xff09] {
+            expect_equal(at(f, c).width, wide)
+        }
+    }
+}
+
+// Keep the accented alphabet and currency signs visible with a single cell in Mono.
+pub fn test_latin() {
+    let a = mem.arena()
+    defer mem.release(a)
+    for s in styles() {
+        mem.reset_arena(a)
+        let f = draw(a, s)
+        for c in 0xa0..0x180 {
+            let g = at(f, c)
+            expect_equal(g.points == 0, c == 0xa0)
+            if s.mono { expect_equal(g.width, CELL) }
+        }
+        for cp in [0x20a9, 0x20ac, 0x2122, 0x2192, 0x2260, 0x2026] {
+            let g = at(f, cp)
+            expect(g.contours > 0)
+            if s.mono { expect_equal(g.width, CELL) }
+        }
+        expect(at(f, 0xe9).top > at(f, 'e').top)
+        expect_equal(at(f, 0xef).contours, at(f, 0x131).contours + 2)
+        expect(f.ids['O' as i64] != f.ids['0' as i64])
+        expect(at(f, '0').contours > at(f, 'O').contours)
+    }
+}
+
+// Every completed sfnt has the TrueType checksum including its adjustment.
+pub fn test_checksum() {
+    let a = mem.arena()
+    defer mem.release(a)
+    for s in styles() {
+        mem.reset_arena(a)
+        expect_equal(checksum(view(generate(a, s))), 0xb1b0afba)
+    }
+}

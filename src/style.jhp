@@ -1,0 +1,33 @@
+import std.arena { Arena }
+
+pub const CELL = 580
+
+pub struct Style { mono: bool, bold: bool, italic: bool }
+
+pub fn styles() = [
+    Style { mono: false, bold: false, italic: false },
+    Style { mono: false, bold: true, italic: false },
+    Style { mono: true, bold: false, italic: false },
+    Style { mono: true, bold: true, italic: false },
+    Style { mono: true, bold: false, italic: true },
+    Style { mono: true, bold: true, italic: true }
+]
+
+pub fn family(s: Style) -> str {
+    if s.mono { "Jihoop Gori Mono" } else { "Jihoop Gori" }
+}
+
+pub fn subfamily(s: Style) -> str {
+    if s.italic { if s.bold { "Bold Italic" } else { "Italic" } }
+    else if s.bold { "Bold" } else { "Regular" }
+}
+
+pub fn postscript(a: *Arena, s: Style) -> str {
+    let name: str = if s.mono { "JihoopGoriMono" } else { "JihoopGori" }
+    let weight: str = if s.bold && s.italic { "BoldItalic" } else { subfamily(s) }
+    format(a, f"{name}-{weight}")
+}
+
+pub fn path(a: *Arena, s: Style) -> str {
+    format(a, f"specimen/{postscript(a, s)}.ttf")
+}

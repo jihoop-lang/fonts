@@ -1,0 +1,70 @@
+// Tighten open diagonals in the interface faces. Protect the tops of
+// accented letters and the return of j, which hangs left of its origin.
+fn among(c: u8, set: str) -> bool {
+    for ch in set { if ch == c { return true } }
+    false
+}
+
+fn adjust(lhs: Glyph, rhs: Glyph) -> i64 {
+    let l = lhs.base
+    let r = rhs.base
+    if l == '_' && r == 'i' && rhs.bottom < 0 { return 65 }
+    if l == 'A' && lhs.bottom < -100 && r == 'y' { return 12 }
+    if l == 'I' && lhs.top > 756 && r == 'I' && rhs.top > 756 { return 32 }
+    if r == 'j' {
+        if l == '_' || l == 92 || (lhs.bottom < -150 && lhs.width - lhs.right < 42) { return 108 }
+        if among(l, "([{Qq") || (lhs.bottom < -150 && lhs.width - lhs.right < 90) { return 69 }
+    }
+    if l == 'A' || r == 'A' {
+        let c = if l == 'A' { r } else { l }
+        if c == 'V' { return -126 }
+        if c == 'Y' { return -133 }
+        if c == 'W' { return -74 }
+        if c == 'T' { return -94 }
+        if among(c, "CGOQ") { return -22 }
+        if c == 34 || c == 39 || c == '*' { return -97 }
+        if among(c, "vyw") { return -52 }
+        if c == 'A' { return 14 }
+    }
+    if l == 'L' {
+        if among(r, "VY") { return -136 }
+        if among(r, "TW") || r == 34 || r == 39 { return -99 }
+        if among(r, "vyw") { return -61 }
+        if among(r, "CGOQ") { return -28 }
+    }
+    if among(l, "CGO") && among(r, "TVWXY") { return -28 }
+    if among(l, "TVWYF") {
+        if among(r, "TVWY") { return 23 }
+        if among(r, ".,") { return -91 }
+        if r == 'A' { return -58 }
+        if among(r, "CGOQ") { return -31 }
+        if r == '-' { return if among(l, "TY") { -73 } else { -42 } }
+        if rhs.top > 560 { return 0 }
+        if among(r, "acdegoqsu") {
+            if l == 'T' { return -107 }
+            if l == 'Y' { return -96 }
+            if l == 'V' { return -62 }
+            return -44
+        }
+        if among(r, "mnprvwxyz") {
+            if l == 'T' { return -80 }
+            if l == 'Y' { return -65 }
+            return -30
+        }
+    }
+    if l == 'P' {
+        if among(r, ".,") { return -119 }
+        if r == 'A' { return -73 }
+        if among(r, "aeo") && rhs.top < 560 { return -23 }
+    }
+    if among(l, "rvwy") {
+        if among(r, ".,") { return -54 }
+        if among(r, "ftvwy") { return 22 }
+    }
+    if among(l, "KkXx") && among(r, "ceo") { return -20 }
+    if among(l, "KkXx") && among(r, "xX") { return 16 }
+    if l == 'f' && among(r, "ftTVWY") { return 19 }
+    if l == 't' && among(r, "ft") { return 13 }
+    if l == 'r' && r == 'n' { return 12 }
+    0
+}

@@ -1,0 +1,165 @@
+// Editorial marks share the Hangul body and its vertical center.
+// The blank half of a bracket belongs on the outside of the quotation.
+import "glyphs.jhp" { Font, wide }
+import "draw.jhp" { Pen, pt, q, close, cut, dot, poly, mirror, pick }
+
+const AXIS = 356
+const TOP = AXIS + 470
+const BOTTOM = AXIS - 470
+const EDGE = 956
+
+// Keep a right angle at each terminal. Only the outside of the bend
+// gets a curve, leaving the white space between double angles intact.
+fn angle(p: *Pen, r: i64, twin: bool) {
+    let n = if twin { pick(p, 64, 84) } else { pick(p, 74, 100) }
+    let x = r - n - 240
+    let u = r - 240 + n / 4
+    pt(p, r - n, AXIS + 480)
+    pt(p, r, AXIS + 480 - n / 2)
+    pt(p, u, AXIS)
+    pt(p, r, AXIS - 480 + n / 2)
+    pt(p, r - n, AXIS - 480)
+    pt(p, x + 27, AXIS - 54)
+    q(p, x, AXIS, x + 27, AXIS + 54)
+    close(p)
+}
+
+// The channels in 『』 and 〖〗 stay about a tenth of an em across.
+fn hollow_width(p: *Pen) = pick(p, 228, 268)
+fn border(p: *Pen) = pick(p, 65, 82)
+
+fn corner(p: *Pen, hollow: bool) {
+    let l = if hollow { 470 } else { 563 }
+    let b = if hollow { 268 } else { 318 }
+    let w = if hollow { hollow_width(p) } else { pick(p, 81, 113) }
+    let h = w - 8
+    let a = pick(p, 95, 113)
+    pt(p, l, b)
+    pt(p, l, TOP - a)
+    q(p, l, TOP, l + a, TOP)
+    pt(p, EDGE, TOP)
+    pt(p, EDGE - 13, TOP - h)
+    pt(p, l + w, TOP - h)
+    pt(p, l + w, b)
+    close(p)
+    if hollow {
+        let s = border(p)
+        pt(p, l + s, b + s)
+        pt(p, l + s, TOP - a)
+        q(p, l + s, TOP - s, l + a, TOP - s)
+        pt(p, EDGE - s - 4, TOP - s)
+        pt(p, EDGE - s - 9, TOP - h + s)
+        pt(p, l + w - s, TOP - h + s)
+        pt(p, l + w - s, b + s)
+        cut(p)
+    }
+}
+
+fn lenticular(p: *Pen, hollow: bool) {
+    let l = if hollow { 478 } else { 554 }
+    let w = if hollow { hollow_width(p) } else { pick(p, 169, 215) }
+    let x = l + w
+    pt(p, l, BOTTOM)
+    pt(p, l, TOP - 76)
+    q(p, l, TOP, l + 76, TOP)
+    pt(p, EDGE, TOP)
+    pt(p, EDGE, TOP - 28)
+    q(p, x, AXIS + 269, x, AXIS)
+    q(p, x, AXIS - 269, EDGE, BOTTOM + 28)
+    pt(p, EDGE, BOTTOM)
+    close(p)
+    if hollow {
+        let s = border(p)
+        let u = EDGE - 9 * s / 4
+        pt(p, l + s, BOTTOM + s)
+        pt(p, l + s, TOP - s)
+        pt(p, u, TOP - s)
+        q(p, x - s, AXIS + 243, x - s, AXIS)
+        q(p, x - s, AXIS - 243, u, BOTTOM + s)
+        cut(p)
+    }
+}
+
+fn tortoise(p: *Pen) {
+    let l = 580
+    let w = pick(p, 80, 112)
+    let h = pick(p, 82, 111)
+    let x = l + w
+    let d = (EDGE - l) / 2
+    pt(p, EDGE, TOP)
+    pt(p, EDGE, TOP - h)
+    pt(p, x, TOP - h - (EDGE - x) / 2)
+    pt(p, x, BOTTOM + h + (EDGE - x) / 2)
+    pt(p, EDGE, BOTTOM + h)
+    pt(p, EDGE, BOTTOM)
+    pt(p, l + 40, BOTTOM + d - 20)
+    q(p, l, BOTTOM + d, l, BOTTOM + d + 45)
+    pt(p, l, TOP - d - 45)
+    q(p, l, TOP - d, l + 40, TOP - d + 20)
+    close(p)
+}
+
+fn parenthesis(p: *Pen) {
+    let l = 614
+    let w = pick(p, 84, 118)
+    let d = pick(p, 65, 94)
+    pt(p, EDGE - d, TOP + 11)
+    pt(p, EDGE, TOP - 37)
+    q(p, l + w, AXIS + 266, l + w, AXIS)
+    q(p, l + w, AXIS - 266, EDGE, BOTTOM + 37)
+    pt(p, EDGE - d, BOTTOM - 11)
+    q(p, l, AXIS - 291, l, AXIS)
+    q(p, l, AXIS + 291, EDGE - d, TOP + 11)
+    close(p)
+}
+
+fn reference(p: *Pen) {
+    let a = pick(p, 25, 33)
+    let r = pick(p, 72, 89)
+    let l = 160
+    let u = 840
+    let b = AXIS - 340
+    let t = AXIS + 340
+    poly(p, [[l-a,t-a],[l+a,t+a],[u+a,b+a],[u-a,b-a]])
+    poly(p, [[l-a,b+a],[l+a,b-a],[u+a,t-a],[u-a,t+a]])
+    for d in [-303, 303] {
+        dot(p, 500 + d, AXIS, r)
+        dot(p, 500, AXIS + d, r)
+    }
+}
+
+fn bracket(p: *Pen, cp: i64, closing: bool) {
+    let is_corner = cp == 0x300c || cp == 0x300e
+    if cp == 0x3008 { angle(p, EDGE, false) }
+    else if cp == 0x300a {
+        angle(p, EDGE - pick(p, 185, 209), true)
+        angle(p, EDGE, true)
+    } else if is_corner { corner(p, cp == 0x300e) }
+    else if cp == 0x3014 { tortoise(p) }
+    else if cp == 0xff08 { parenthesis(p) }
+    else { lenticular(p, cp == 0x3016) }
+    if !closing { return }
+    // Corner quotations start high and close low.
+    if is_corner {
+        for i in 0..p.points.len {
+            let v = p.points.data + i
+            v.x = 1000 - v.x
+            v.y = 2 * AXIS - v.y
+        }
+    } else { mirror(p, 1000) }
+}
+
+pub fn quotes(f: *Font) {
+    let p = f.p
+    reference(p)
+    wide(f, 0x203b);
+    // 〈〉 《》 「」 『』 【】 〔〕 〖〗 （）
+    for cp in [0x3008, 0x300a, 0x300c, 0x300e, 0x3010, 0x3014, 0x3016, 0xff08] {
+        bracket(p, cp, false)
+        wide(f, cp);
+        bracket(p, cp, true)
+        wide(f, cp + 1);
+    }
+    dot(p, 500, AXIS, pick(p, 94, 114))
+    wide(f, 0x30fb);
+}

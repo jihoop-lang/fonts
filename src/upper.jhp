@@ -1,0 +1,496 @@
+// Cap height 716. The apertures and diagonal joins get separate room in
+// the coding face. In particular, M and W trade some depth for open space.
+import "draw.jhp" { Pen, pt, q, turn, close, cut, box, poly, ring, pick, width }
+import std.io { fatal }
+import "style.jhp" { CELL }
+
+fn stem(p: *Pen) = pick(p, 92, 132)
+fn bar(p: *Pen) = pick(p, 80, 113)
+
+// Wide diagonals narrow when the slanted drawing is fitted to one cell.
+// Give them a little more ink before the fit, preserving their openings.
+fn extra(p: *Pen) = if p.italic { pick(p, 12, 17) } else { 0 }
+
+// A and V share a slightly blunted turn. Narrow both legs a little near
+// the joint to leave light in the apex, especially at coding widths.
+fn capital_a(p: *Pen) {
+    let m = width(p, 328, 290)
+    let l = width(p, 21, 27)
+    let head = pick(p, 56, 79) + extra(p) / 5
+    let bend = (m - l - head) * 39 / 716
+    let foot = width(p, pick(p, 98, 138), pick(p, 96, 133)) + extra(p) / 2
+    let tip = if p.bold { 581 } else { 618 }
+    let y = pick(p, 182, 153)
+    let t = y + pick(p, 78, 106)
+    let x = (m - l - foot) * (tip - y) / tip
+    let u = (m - l - foot) * (tip - t) / tip
+    pt(p, l, 0)
+    pt(p, m - head, 716)
+    pt(p, m + head - 40, 716)
+    q(p, m + head, 716, m + head + bend, 677)
+    pt(p, m * 2 - l, 0)
+    pt(p, m * 2 - l - foot - 2, 0)
+    pt(p, m + x, y)
+    pt(p, m - x, y)
+    pt(p, l + foot - 2, 0)
+    close(p)
+    pt(p, m - u, t)
+    pt(p, m + u, t)
+    pt(p, m + 3, tip)
+    pt(p, m - 3, tip)
+    cut(p)
+}
+
+fn capital_b(p: *Pen) {
+    let l = width(p, 78, 68)
+    let r = width(p, 597, 540)
+    let x = l + stem(p)
+    let m = width(p, 353, 318)
+    let y = pick(p, 409, 422)
+    let z = pick(p, 333, 319)
+    let h = pick(p, 76, 105)
+    let u = r - 32
+    let a = u - stem(p) + 3
+    let b = r - stem(p)
+    pt(p, l, 716)
+    pt(p, m - 21, 716)
+    q(p, u, 716, u, 538)
+    q(p, u, 418, u - 111, 379)
+    q(p, r, 349, r, 201)
+    q(p, r, 0, m, 0)
+    pt(p, l, 0)
+    close(p)
+    pt(p, x, y)
+    pt(p, m - 30, y)
+    q(p, a, y, a, 529)
+    q(p, a, 716 - h, m - 30, 716 - h)
+    pt(p, x, 716 - h)
+    cut(p)
+    pt(p, x, h)
+    pt(p, m - 8, h)
+    q(p, b, h, b, 205)
+    q(p, b, z, m - 8, z)
+    pt(p, x, z)
+    cut(p)
+}
+
+// The slice across the top terminal is the same in both open rounds.
+// G turns back from its short bar into a full lower bowl.
+fn open_round(p: *Pen, g: bool) {
+    let l = width(p, 54, 49)
+    let r = if g { width(p, 635, 530) } else { width(p, 605, 542) }
+    let m = if g { width(p, 364, 298) } else { width(p, 356, 309) }
+    let x = l + stem(p) + 4
+    let t = 727 - bar(p) - 2
+    let b = 716 - t
+    let u = r - pick(p, 77, 108)
+    let endpoint = if g { r - 7 } else { r - 9 }
+    pt(p, endpoint, 590)
+    pt(p, u - 9, pick(p, 549, 533))
+    q(p, u - 54, t, m + 4, t)
+    turn(p, x, t, x, 390)
+    pt(p, x, 326)
+    turn(p, x, b, m + 4, b)
+    if g {
+        let edge = r - stem(p) + 3
+        let left = m - width(p, 0, 26)
+        let y = 382 - pick(p, 77, 106)
+        q(p, edge, b, edge, 228)
+        pt(p, edge, y)
+        pt(p, left, y)
+        pt(p, left + 15, 382)
+        pt(p, r, 382)
+        pt(p, r, 227)
+        q(p, r, -11, m, -11)
+    } else {
+        q(p, u - 44, b, u, pick(p, 176, 191))
+        pt(p, r, 136)
+        q(p, r - 57, -11, m, -11)
+    }
+    turn(p, l, -11, l, 327)
+    pt(p, l, 389)
+    turn(p, l, 727, m, 727)
+    q(p, endpoint - 61, 727, endpoint, 590)
+    close(p)
+}
+
+fn capital_d(p: *Pen) {
+    let l = width(p, 78, 68)
+    let r = width(p, 648, 532)
+    let m = width(p, 308, 249)
+    let x = l + stem(p)
+    let edge = r - stem(p) - 4
+    let h = bar(p)
+    pt(p, l, 716)
+    pt(p, m, 716)
+    turn(p, r, 716, r, 390)
+    pt(p, r, 326)
+    turn(p, r, 0, m, 0)
+    pt(p, l, 0)
+    close(p)
+    pt(p, x, h)
+    pt(p, m - 7, h)
+    turn(p, edge, h, edge, 329)
+    pt(p, edge, 387)
+    turn(p, edge, 716 - h, m - 7, 716 - h)
+    pt(p, x, 716 - h)
+    cut(p)
+}
+
+// E, F and L keep one hard corner opposite the swept foot.
+fn square(p: *Pen, c: u8) {
+    let l = if c == 'L' && p.mono { 100 } else { 78 }
+    let r = if c == 'L' { width(p, 502, 545) } else { width(p, 542, 521) }
+    let h = bar(p)
+    let x = l + stem(p)
+    pt(p, l, 716)
+    if c != 'L' {
+        let y = if c == 'F' { 385 } else { 410 }
+        pt(p, r, 716)
+        pt(p, r - 15, 716 - h)
+        pt(p, x, 716 - h)
+        pt(p, x, y)
+        pt(p, r - 47, y)
+        pt(p, r - 47, y - h + 3)
+        pt(p, x, y - h + 3)
+    } else { pt(p, x, 716) }
+    if c == 'F' {
+        pt(p, x, 0)
+        pt(p, l, 0)
+    } else {
+        pt(p, x, h + 21)
+        q(p, x, h, x + 21, h)
+        pt(p, r + 12, h)
+        pt(p, r + 12, 0)
+        pt(p, l + 94, 0)
+        q(p, l, 0, l, 94)
+    }
+    close(p)
+}
+
+fn capital_j(p: *Pen) {
+    let r = width(p, 476, 491)
+    let m = width(p, 250, 267)
+    let l = width(p, 21, 42)
+    let x = r - stem(p)
+    let h = bar(p)
+    pt(p, l + 81, 716)
+    pt(p, r, 716)
+    pt(p, r, 224)
+    q(p, r, -11, m, -11)
+    q(p, l + 57, -11, l, 147)
+    pt(p, l + pick(p, 80, 111), pick(p, 185, 195))
+    q(p, l + pick(p, 114, 139), h - 9, m, h - 9)
+    q(p, x, h - 9, x, 226)
+    pt(p, x, 716 - h)
+    pt(p, l + 66, 716 - h)
+    close(p)
+}
+
+// The arms spring from a short bridge. Keep the junction broad enough
+// to stay intact on a pixel grid without blackening the diagonal join.
+fn capital_k(p: *Pen) {
+    let l = width(p, 78, 68)
+    let r = width(p, 620, 559)
+    let x = l + stem(p) + extra(p) * 3 / 4
+    let m = width(p, 254, 212) + extra(p) / 2
+    let d = pick(p, 111, 153) + extra(p)
+    let t = pick(p, 408, 422)
+    let b = t - bar(p)
+    let arm = r - d - 16
+    let leg = r - d - 4
+    let inner = m + 48
+    let outer = m + d + 17
+    pt(p, l, 716)
+    pt(p, x, 716)
+    pt(p, x, t)
+    pt(p, m, t)
+    q(p, inner, t, inner + (arm - inner) / 7, t + (716 - t) / 7)
+    pt(p, arm, 716)
+    pt(p, r - 16, 716)
+    pt(p, outer + (r - 16 - outer) / 7, 432)
+    q(p, outer, 385, m + d - 11, 371)
+    q(p, outer, 357, outer + (r - outer) / 7, 306)
+    pt(p, r, 0)
+    pt(p, leg, 0)
+    pt(p, inner + (leg - inner) / 7, b - b / 7)
+    q(p, inner, b, m, b)
+    pt(p, x, b)
+    pt(p, x, 0)
+    pt(p, l, 0)
+    close(p)
+}
+
+fn capital_m(p: *Pen) {
+    let m = width(p, 410, 290)
+    let l = width(p, 78, pick(p, 48, 38))
+    let r = m * 2 - l
+    let w = width(p, pick(p, 88, 121), pick(p, 78, 102)) + extra(p) / 2
+    let top = width(p, pick(p, 112, 154), pick(p, 93, 116)) + extra(p) / 2
+    let y = width(p, pick(p, 249, 280), pick(p, 348, 388))
+    let shoulder = width(p, pick(p, 557, 501), pick(p, 528, 467))
+    let side = width(p, pick(p, 36, 48), pick(p, 29, 34)) + extra(p) / 5
+    let b = width(p, 139, 238)
+    poly(p, [[l,0],[l,716],[l+top,716],[m,y],[r-top,716],[r,716],[r,0],
+             [r-w,0],[r-w,shoulder],[m+side,b],[m-side,b],[l+w,shoulder],[l+w,0]])
+}
+
+fn capital_n(p: *Pen) {
+    let l = width(p, 78, 61)
+    let r = width(p, 636, 519)
+    let w = width(p, pick(p, 90, 126), pick(p, 83, 112))
+    let shoulder = width(p, pick(p, 104, 141), pick(p, 96, 137))
+    let y = width(p, pick(p, 143, 188), pick(p, 161, 225))
+    poly(p, [[l,0],[l,716],[l+shoulder,716],[r-w,y],[r-w,716],[r,716],[r,0],
+             [r-shoulder,0],[l+w,716-y],[l+w,0]])
+}
+
+fn round(p: *Pen, tail: bool) {
+    let m = width(p, 357, 290)
+    let l = width(p, 54, 49)
+    ring(p, l, -11, m * 2 - l, 727, stem(p) + 4, bar(p) + 2)
+    if tail {
+        let end = m * 2 - 38
+        let h = pick(p, 183, 203)
+        let b = -54 - bar(p)
+        let x = m - pick(p, 53, 66)
+        pt(p, x, h)
+        pt(p, x + pick(p, 86, 108), h)
+        q(p, m + 72, -59, end - 55, -59)
+        pt(p, end, -59)
+        pt(p, end - 15, b)
+        pt(p, end - 64, b)
+        q(p, m - 7, b, x, h)
+        close(p)
+    }
+}
+
+fn stem_bowl(p: *Pen, leg: bool) {
+    let l = width(p, 78, 68)
+    let r = if leg { width(p, 585, 522) } else { width(p, 596, 536) }
+    let m = if leg { width(p, 337, 303) } else { width(p, 350, 318) }
+    let x = l + stem(p)
+    let edge = r - stem(p) - 3
+    let h = bar(p)
+    let y = if leg { 284 } else { 252 }
+    let mid = (716 + y) / 2
+    pt(p, l, 716)
+    pt(p, m, 716)
+    turn(p, r, 716, r, mid)
+    if leg {
+        let foot = width(p, 621, 563)
+        let w = pick(p, 108, 152)
+        let start = m - pick(p, 17, 38)
+        turn(p, r, y + pick(p, 30, 42), m + pick(p, 59, 81), y + pick(p, 5, 9))
+        pt(p, foot, 0)
+        pt(p, foot - w, 0)
+        pt(p, start, y - 35)
+        let handle = (foot - w - start) * 35 / (y - 35)
+        q(p, start - handle, y, start - 60, y)
+    } else { turn(p, r, y, m, y) }
+    pt(p, x, y)
+    pt(p, x, 0)
+    pt(p, l, 0)
+    close(p)
+    pt(p, x, y + h)
+    pt(p, m - 8, y + h)
+    turn(p, edge, y + h, edge, mid)
+    turn(p, edge, 716 - h, m - 8, 716 - h)
+    pt(p, x, 716 - h)
+    cut(p)
+}
+
+fn capital_s(p: *Pen) {
+    let m = width(p, 306, 290)
+    let l = width(p, 40, 44)
+    let r = m * 2 - l
+    let h = bar(p)
+    let w = stem(p)
+    let t = 727 - h
+    let b = h - 11
+    let x = l + 21
+    let y = pick(p, 399, 418)
+    let z = 716 - y
+    pt(p, r - 12, 617)
+    pt(p, r - pick(p, 84, 110), pick(p, 565, 548))
+    q(p, m + 94, t, m, t)
+    q(p, x + w, t, x + w, 533)
+    q(p, x + w, y + 18 + (m - 34 - x - w) / 4, m - 34, y + 18)
+    pt(p, m + 66, y - 7)
+    q(p, r, y - 7 - (r - m - 66) / 4, r, 197)
+    q(p, r, 96, r - 65, 43)
+    q(p, r - 132, -11, m - 4, -11)
+    q(p, l + 83, -11, l, 115)
+    pt(p, l + pick(p, 73, 100), pick(p, 170, 185))
+    q(p, m - 101, b, m + 3, b)
+    q(p, r - w, b, r - w, 190)
+    q(p, r - w, z - 16 - (r - w - m - 36) / 4, m + 36, z - 16)
+    pt(p, m - 64, z + 9)
+    q(p, x, z + 9 + (m - 64 - x) / 4, x, 527)
+    q(p, x, 625, x + 63, 676)
+    q(p, x + 127, 727, m + 6, 727)
+    q(p, r - 82, 727, r - 12, 617)
+    close(p)
+}
+
+fn capital_u(p: *Pen) {
+    let l = width(p, 71, 62)
+    let m = width(p, 348, 290)
+    let r = m * 2 - l
+    let w = stem(p)
+    let b = bar(p) - 9
+    pt(p, l, 716)
+    pt(p, l + w, 716)
+    pt(p, l + w, 246)
+    turn(p, l + w, b, m, b)
+    turn(p, r - w, b, r - w, 246)
+    pt(p, r - w, 716)
+    pt(p, r, 716)
+    pt(p, r, 243)
+    turn(p, r, -11, m, -11)
+    turn(p, l, -11, l, 243)
+    close(p)
+}
+
+fn capital_v(p: *Pen) {
+    let m = width(p, 320, 290)
+    let l = width(p, 19, 28)
+    let r = 2 * m - l
+    let w = width(p, pick(p, 99, 141), pick(p, 96, 134)) + extra(p)
+    let foot = pick(p, 55, 79) + extra(p) / 3
+    let bend = (m - l - foot) * 39 / 716
+    pt(p, l, 716)
+    pt(p, l + w + 2, 716)
+    pt(p, m, pick(p, 91, 121))
+    pt(p, r - w + 2, 716)
+    pt(p, r, 716)
+    pt(p, m + foot, 0)
+    pt(p, m - foot + 40, 0)
+    q(p, m - foot, 0, m - foot - bend, 39)
+    close(p)
+}
+
+fn capital_w(p: *Pen) {
+    if p.mono {
+        let w = pick(p, 85, 109) + extra(p)
+        let y = pick(p, 155, 209)
+        let h = pick(p, 496, 510)
+        let b = pick(p, 357, 326)
+        let foot = pick(p, 96, 118) + extra(p) / 2
+        poly(p, [[27,716],[27+w,716],[156,y],[290-w/2,h],[290+w/2,h],[424,y],
+                 [553-w,716],[553,716],[430+foot/2,0],[430-foot/2,0],[290,b],
+                 [150+foot/2,0],[150-foot/2,0]])
+    } else {
+        let w = pick(p, 99, 137)
+        let y = pick(p, 110, 146)
+        let h = pick(p, 663, 677)
+        let b = pick(p, 532, 507)
+        let foot = pick(p, 103, 138)
+        poly(p, [[22,716],[22+w,716],[248,y],[452-w/2,h],[452+w/2,h],[656,y],
+                 [882-w,716],[882,716],[656+foot/2,0],[656-foot/2,0],[452,b],
+                 [248+foot/2,0],[248-foot/2,0]])
+    }
+}
+
+fn capital_x(p: *Pen) {
+    let m = width(p, 312, 290)
+    let l = width(p, 21, 28)
+    let r = 2 * m - l
+    let w = pick(p, 111, 154) + extra(p)
+    let waist = pick(p, 56, 74) + extra(p) / 2
+    let rise = pick(p, 79, 123) + extra(p)
+    poly(p, [[l+13,716],[l+w+13,716],[m+1,363+rise],[r-w-9,716],[r-13,716],
+             [m+waist,368],[r,0],[r-w,0],[m-2,363-rise],[l+w-4,0],[l,0],[m-waist,362]])
+}
+
+fn capital_y(p: *Pen) {
+    let m = width(p, 313, 290)
+    let l = width(p, 18, 27)
+    let r = 2 * m - l
+    let w = pick(p, 107, 151) + extra(p)
+    let x = (stem(p) + extra(p)) / 2
+    poly(p, [[l,716],[l+w+2,716],[m,pick(p,372,402)],[r-w+2,716],[r,716],
+             [m+x,291],[m+x,0],[m-x,0],[m-x,291]])
+}
+
+fn capital_z(p: *Pen) {
+    let l = width(p, 37, 46)
+    let r = width(p, 566, 534)
+    let h = bar(p)
+    let d = pick(p, 119, 161) + extra(p) / 2
+    let bend = width(p, 17, 15)
+    pt(p, l + 16, 716)
+    pt(p, r - 9, 716)
+    pt(p, r - 9, 716 - h + 28)
+    q(p, r - 9, 716 - h, r - 9 - bend, 716 - h - 24)
+    pt(p, l + d, h)
+    pt(p, r + 3, h)
+    pt(p, r - 12, 0)
+    pt(p, l, 0)
+    pt(p, l, h - 28)
+    q(p, l, h, l + bend, h + 24)
+    pt(p, r - 9 - d, 716 - h)
+    pt(p, l + 1, 716 - h)
+    close(p)
+}
+
+pub fn upper(p: *Pen, c: u8) -> i64 {
+    if c == 'A' { capital_a(p); return width(p, 656, CELL) }
+    if c == 'B' { capital_b(p); return width(p, 646, CELL) }
+    if c == 'C' { open_round(p, false); return width(p, 642, CELL) }
+    if c == 'D' { capital_d(p); return width(p, 702, CELL) }
+    if c == 'E' || c == 'F' || c == 'L' {
+        square(p, c)
+        let advance = if c == 'E' { 593 } else if c == 'F' { 562 } else { 538 }
+        return width(p, advance, CELL)
+    }
+    if c == 'G' { open_round(p, true); return width(p, 696, CELL) }
+    if c == 'H' {
+        let l = width(p, 78, 68)
+        let r = width(p, 634, 512)
+        let w = stem(p)
+        let y = 367 - bar(p) / 2
+        box(p, l, 0, l + w, 716)
+        box(p, r - w, 0, r, 716)
+        box(p, l + w / 2, y, r - w / 2, y + bar(p))
+        return width(p, 712, CELL)
+    }
+    if c == 'I' {
+        let advance = width(p, 384, CELL)
+        let m = advance / 2
+        let l = width(p, 36, 90)
+        let w = stem(p) / 2
+        let h = bar(p) - 3
+        let r = advance - l
+        box(p, m - w, 0, m + w, 716)
+        poly(p, [[l+15,716],[r,716],[r,716-h],[l,716-h]])
+        poly(p, [[l,h],[r,h],[r-15,0],[l,0]])
+        return advance
+    }
+    if c == 'J' { capital_j(p); return width(p, 547, CELL) }
+    if c == 'K' { capital_k(p); return width(p, 636, CELL) }
+    if c == 'M' { capital_m(p); return width(p, 820, CELL) }
+    if c == 'N' { capital_n(p); return width(p, 714, CELL) }
+    if c == 'O' || c == 'Q' { round(p, c == 'Q'); return width(p, 714, CELL) }
+    if c == 'P' || c == 'R' {
+        stem_bowl(p, c == 'R')
+        return width(p, if c == 'P' { 625 } else { 644 }, CELL)
+    }
+    if c == 'S' { capital_s(p); return width(p, 612, CELL) }
+    if c == 'T' {
+        let advance = width(p, 584, CELL)
+        let m = advance / 2
+        let l = width(p, 22, 37)
+        let w = (stem(p) + extra(p)) / 2
+        box(p, m - w, 0, m + w, 716)
+        box(p, l, 716 - bar(p), advance - l, 716)
+        return advance
+    }
+    if c == 'U' { capital_u(p); return width(p, 696, CELL) }
+    if c == 'V' { capital_v(p); return width(p, 640, CELL) }
+    if c == 'W' { capital_w(p); return width(p, 904, CELL) }
+    if c == 'X' { capital_x(p); return width(p, 624, CELL) }
+    if c == 'Y' { capital_y(p); return width(p, 626, CELL) }
+    if c == 'Z' { capital_z(p); return width(p, 603, CELL) }
+    fatal("unknown uppercase")
+}

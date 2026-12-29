@@ -1,0 +1,180 @@
+// Draw marks on the same stems, shoulders and italic exits as the plain
+// letters. Shorter cap accents keep the line spacing identical in all faces.
+import std.io { fatal }
+import std.utf8 { decode_at }
+import "style.jhp" { CELL }
+import "draw.jhp" { Pen, pt, q, turn, close, poly, dot, ring, pick, width, shift, slant }
+import "glyphs.jhp" { Font, store }
+import "upper.jhp" { upper }
+import "lower.jhp" { lower, dotless }
+
+type Accent = Grave | Acute | Circumflex | Tilde | Diaeresis | Ring | Cedilla |
+              Macron | Caron | Breve | Dot | DoubleAcute | Ogonek | Comma
+
+fn acute(p: *Pen, x: i64, b: i64, t: i64, dir: i64) {
+    let foot = pick(p, 43, 59)
+    let head = pick(p, 59, 77)
+    poly(p, [[x - dir*(53 + foot), b], [x + dir*(foot - 53), b],
+             [x + dir*(76 + head), t], [x + dir*(76 - head), t]])
+}
+
+fn cedilla(p: *Pen, x: i64) {
+    let h = pick(p, 54, 68)
+    let r = x + pick(p, 102, 115)
+    let w = pick(p, 66, 86)
+    pt(p, x - 17, 35)
+    pt(p, x + w - 17, 35)
+    pt(p, x + 12, -46)
+    q(p, r, -45, r, -123)
+    q(p, r, -222, x - 26, -222)
+    q(p, x - 85, -222, x - 119, -205)
+    pt(p, x - 105, h - 207)
+    q(p, x - 71, h - 222, x - 36, h - 222)
+    q(p, r - w, h - 222, r - w, -126)
+    q(p, r - w, -92, x - 72, -94)
+    close(p)
+}
+
+fn ogonek(p: *Pen, x: i64) {
+    let w = pick(p, 72, 95)
+    let l = x - 126
+    let b = -218
+    pt(p, x - 16, 30)
+    q(p, l, -49, l, -126)
+    q(p, l, b, x - 12, b)
+    q(p, x + 45, b, x + 86, b + 30)
+    pt(p, x + 68, b + w + 12)
+    q(p, x + 39, b + w - 10, x, b + w - 10)
+    q(p, l + w, b + w - 10, l + w, -112)
+    q(p, l + w, -71, x + 49, 19)
+    close(p)
+}
+
+fn mark(p: *Pen, kind: Accent, x: i64, cap: bool) {
+    let b = if cap { 770 } else { 617 }
+    let t = if cap { 905 } else { 781 }
+    let y = (t + b) / 2
+    let h = pick(p, 65, 86)
+    let s = pick(p, 51, 63)
+    match kind {
+        Grave => { acute(p, x, b, t, -1) }
+        Acute => { acute(p, x, b, t, 1) }
+        DoubleAcute => {
+            for d in [-96, 96] {
+                let c = x + d
+                poly(p, [[c-90,b],[c+h-90,b],[c+h+48,t],[c+5,t]])
+            }
+        }
+        Dot => { dot(p, x, y, s + 4) }
+        Diaeresis => {
+            let gap = s + 54
+            for d in [x-gap, x+gap] { dot(p, d, y, s) }
+        }
+        Ring => {
+            let r = if cap { 83 } else { 95 }
+            let w = pick(p, 47, 58)
+            let mid = if cap { 831 } else { y }
+            ring(p, x-r-4, mid-r, x+r+4, mid+r, w, w-4)
+        }
+        Macron => { poly(p, [[x-160,y-h/2],[x-147,y+h/2],[x+160,y+h/2],[x+147,y-h/2]]) }
+        Breve => {
+            let r = 161
+            pt(p, x - r, t)
+            turn(p, x - r, b, x, b)
+            turn(p, x + r, b, x + r, t)
+            pt(p, x + r - h, t)
+            q(p, x + r - h, b + h, x, b + h)
+            q(p, x - r + h, b + h, x - r + h, t)
+            close(p)
+        }
+        Circumflex => { roof(p, x, b, t, h) }
+        Caron => { roof(p, x, t, b, -h) }
+        Tilde => {
+            let w = pick(p, 63, 92)
+            let a = if cap { 69 } else { 80 }
+            pt(p, x - 188, y - a)
+            q(p, x - 185, y + a, x - 81, y + a)
+            q(p, x - 42, y + a, x + 19, y + w / 3)
+            q(p, x + 120, y - a + w / 5, x + 124, y + a - 10)
+            pt(p, x + 188, y + a - 10)
+            q(p, x + 185, y - a, x + 81, y - a)
+            q(p, x + 42, y - a, x - 15, y - w / 3)
+            q(p, x - 120, y + a - w / 5, x - 124, y - a)
+            close(p)
+        }
+        Cedilla => { cedilla(p, x) }
+        Ogonek => { ogonek(p, x) }
+        Comma => {
+            pt(p, x - s + 12, -54)
+            pt(p, x + s + 18, -54)
+            q(p, x + s, -161, x - 38, -235)
+            pt(p, x - 90, -208)
+            q(p, x - 39, -143, x - s + 12, -54)
+            close(p)
+        }
+    }
+}
+
+fn roof(p: *Pen, x: i64, foot: i64, top: i64, h: i64) {
+    let w = pick(p, 47, 66)
+    let a = w + 129
+    poly(p, [[x-a,foot], [x-w,top], [x+w,top], [x+a,foot], [x+a-2*w,foot],
+             [x,top-h], [x-a+2*w,foot]])
+}
+
+fn letters(f: *Font, kind: Accent, bases: str, forms: str) {
+    let p = f.p
+    var at = 0
+    for c in bases {
+        let cp = decode_at(forms, at)
+        if !cp.valid { fatal("accent without a letter") }
+        at += cp.width
+        let upper_case = c >= 'A' && c <= 'Z'
+        let narrow = c == 'i' || c == 'j'
+        var advance = if upper_case { upper(p, c) }
+                      else if narrow && kind != Ogonek { dotless(p, c) }
+                      else { lower(p, c) }
+        if !p.mono && narrow && kind != Ogonek {
+            let broad = kind == Diaeresis || kind == Circumflex || kind == Caron || kind == Tilde
+            let dx = ((if broad { 429 } else { 355 }) - advance) / 2
+            shift(p, dx, 0)
+            advance += dx * 2
+        }
+        var x = advance / 2
+        if c == 'l' && kind == Acute { x -= 31 }
+        if p.mono && narrow { x = if c == 'j' { 354 } else if p.italic { 270 } else { 313 } }
+        if kind == Ogonek && c != 'i' && c != 'I' {
+            x = if c == 'A' { advance - 98 } else if c == 'a' { advance - 117 }
+                else if c == 'E' || c == 'u' { advance - 132 } else { x + 78 }
+        }
+        mark(p, kind, x, upper_case || c == 'h' || c == 'l' || c == 'b')
+        if p.italic { slant(p) }
+        let id = store(f, cp.code, advance)
+        f.glyphs.data[id].base = c
+    }
+    if at != forms.len { fatal("letter without an accent") }
+}
+
+pub fn accents(f: *Font) {
+    let p = f.p
+    let spacing = width(p, 461, CELL)
+    for i, kind in [Diaeresis, Macron, Acute, Cedilla, Circumflex, Tilde, Caron, Breve, Dot, Ring, Ogonek, DoubleAcute] {
+        let codes = [0xa8, 0xaf, 0xb4, 0xb8, 0x2c6, 0x2dc, 0x2c7, 0x2d8, 0x2d9, 0x2da, 0x2db, 0x2dd]
+        mark(p, kind, spacing / 2, false)
+        store(f, codes[i], spacing);
+    }
+    letters(f, Grave,       "AaEeIiOoUuWwYy", "ÀàÈèÌìÒòÙùẀẁỲỳ")
+    letters(f, Acute,       "AaCcEeIiLlNnOoRrSsUuWwYyZz", "ÁáĆćÉéÍíĹĺŃńÓóŔŕŚśÚúẂẃÝýŹź")
+    letters(f, Circumflex,  "AaCcEeGgHhIiJjOoSsUuWwYy", "ÂâĈĉÊêĜĝĤĥÎîĴĵÔôŜŝÛûŴŵŶŷ")
+    letters(f, Tilde,       "AaIiNnOoUu", "ÃãĨĩÑñÕõŨũ")
+    letters(f, Diaeresis,   "AaEeIiOoUuWwYy", "ÄäËëÏïÖöÜüẄẅŸÿ")
+    letters(f, Ring,        "AaUu", "ÅåŮů")
+    letters(f, Cedilla,     "CcSsTt", "ÇçŞşŢţ")
+    letters(f, Macron,      "AaEeIiOoUu", "ĀāĒēĪīŌōŪū")
+    letters(f, Breve,       "AaEeGgIiOoUu", "ĂăĔĕĞğĬĭŎŏŬŭ")
+    letters(f, DoubleAcute, "OoUu", "ŐőŰű")
+    letters(f, Caron,       "AaCcDEeIiNnOoRrSsTUuZz", "ǍǎČčĎĚěǏǐŇňǑǒŘřŠšŤǓǔŽž")
+    letters(f, Dot,         "CcEeGgIZz", "ĊċĖėĠġİŻż")
+    letters(f, Ogonek,      "AaEeIiUu", "ĄąĘęĮįŲų")
+    letters(f, Comma,       "GKkLlNnRrSsTt", "ĢĶķĻļŅņŖŗȘșȚț")
+}

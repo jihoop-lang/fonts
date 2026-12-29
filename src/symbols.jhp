@@ -1,0 +1,532 @@
+// Code operators share an axis slightly above half the x-height. In the
+// coding face even two unshaped characters such as -> line up across cells.
+import "glyphs.jhp" { Font, store, map, wide }
+import "style.jhp" { CELL }
+import "draw.jhp" { Pen, pt, q, turn, close, cut, dot, box, ring, poly, mirror, pick, width, slant }
+import "upper.jhp" { upper }
+import std.io { fatal }
+
+const AXIS = 304
+
+fn weight(p: *Pen) = pick(p, 76, 103)
+fn radius(p: *Pen) = pick(p, 63, 78)
+
+fn comma(p: *Pen, x: i64, y: i64) {
+    let s = radius(p)
+    pt(p, x + s, y + s * 2)
+    pt(p, x + s, y + 46)
+    q(p, x + s, y - 66, x - 48, y - 154)
+    pt(p, x - s - 34, y - 119)
+    q(p, x - 36, y - 52, x - 35, y)
+    pt(p, x - s, y)
+    pt(p, x - s, y + s)
+    q(p, x - s, y + 2 * s, x, y + 2 * s)
+    close(p)
+}
+
+fn question(p: *Pen) -> i64 {
+    let advance = width(p, 498, CELL)
+    let m = advance / 2
+    let x = m - 18
+    let l = m - 220
+    let r = m + 218
+    let w = pick(p, 91, 129)
+    let u = r - w
+    let h = pick(p, 79, 108)
+    let low = pick(p, 220, 236)
+    pt(p, l, 591)
+    q(p, l + 63, 727, m + 4, 727)
+    turn(p, r, 727, r, 550)
+    q(p, r, 454, m + 122, 379)
+    pt(p, m + pick(p, 84, 98), pick(p, 349, 360))
+    q(p, x + w / 2, 305, x + w / 2, 253)
+    pt(p, x + w / 2, low)
+    pt(p, x - w / 2, low)
+    pt(p, x - w / 2, 262)
+    q(p, x - w / 2, pick(p, 361, 378), m - 1, pick(p, 409, 442))
+    pt(p, m + pick(p, 61, 38), pick(p, 457, 473))
+    q(p, u, pick(p, 509, 514), u, 546)
+    q(p, u, 727 - h, m - 4, 727 - h)
+    q(p, m - 97, 727 - h, l + w - 21, 591 - h / 2)
+    close(p)
+    dot(p, x, radius(p) - 5, radius(p))
+    advance
+}
+
+fn ampersand(p: *Pen) -> i64 {
+    let advance = width(p, 688, CELL)
+    let w = pick(p, 85, 117)
+    let h = pick(p, 74, 100)
+    let x = width(p, 184, 149)
+    let m = width(p, 289, 245)
+    let r = advance - width(p, 20, 22)
+    let l = width(p, 40, 31)
+    let right = width(p, 478, 421)
+    let left = width(p, 106, 79)
+    let high = pick(p, 565, 559)
+    let d = width(p, 475, 396)
+    let tip = r - pick(p, 112, 156)
+    pt(p, d + 48, 150)
+    pt(p, r, 0)
+    pt(p, tip, 0)
+    pt(p, d - pick(p, 10, 27), pick(p, 89, 68))
+    q(p, d - 98, -10, m - 38, -10)
+    turn(p, l, -10, l, 180)
+    q(p, l, 283, x + 12, 376)
+    q(p, left, 469, left, 553)
+    turn(p, left, 727, m, 727)
+    turn(p, right, 727, right, high)
+    q(p, right, 469, x + pick(p, 129, 156), 367)
+    pt(p, d - pick(p, 9, 5), 213)
+    q(p, d + 27, 278, d + 32, 380)
+    pt(p, d + 32 + w, 380)
+    q(p, d + w + 23, 245, d + 48, 150)
+    close(p)
+
+    pt(p, x + pick(p, 61, 74), 319)
+    q(p, l + w, 246, l + w, 183)
+    turn(p, l + w, h - 10, m - 30, h - 10)
+    q(p, d - 121, h - 10, d - pick(p, 69, 90), 148)
+    cut(p)
+
+    pt(p, x + pick(p, 77, 79), pick(p, 421, 435))
+    q(p, right - w, 506, right - w, high)
+    q(p, right - w, 727 - h + 5, m, 727 - h + 5)
+    q(p, left + w, 727 - h + 5, left + w, high)
+    q(p, left + w, 503, x + pick(p, 77, 79), pick(p, 421, 435))
+    cut(p)
+    advance
+}
+
+// A tall single-storey a in Mono keeps both channels of the spiral open.
+fn at_sign(p: *Pen) -> i64 {
+    let advance = width(p, 890, CELL)
+    let l = width(p, 42, 27)
+    let r = advance - l
+    let w = width(p, pick(p, 73, 96), pick(p, 64, 78))
+    let x = width(p, 268, pick(p, 160, 148))
+    let z = width(p, 640, pick(p, 414, 417))
+    let a = width(p, 434, 271)
+    let m = advance / 2
+    let shoulder = (r + z - w) / 2
+    let t = width(p, 703, 727)
+    let y = width(p, 84, 40)
+    let end = width(p, 688, 453)
+    pt(p, shoulder, y)
+    turn(p, r, y, r, 361)
+    turn(p, r, t, m + 8, t)
+    turn(p, l, t, l, 279)
+    pt(p, l, 232)
+    turn(p, l, -149, m, -149)
+    q(p, end - 63, -149, end, -105)
+    pt(p, end - 21, -105 + w - 7)
+    q(p, end - 73, w - 149, m + 2, w - 149)
+    turn(p, l + w, w - 149, l + w, 231)
+    pt(p, l + w, 280)
+    turn(p, l + w, t - w, m + 6, t - w)
+    turn(p, r - w, t - w, r - w, 360)
+    q(p, r - w, y + w, shoulder + 3, y + w)
+    q(p, z, y + w, z, 205)
+    pt(p, z, 477)
+    pt(p, z - w + 7, 477)
+    pt(p, z - w + 1, 432)
+    q(p, z - w - 24, 490, a + 5, 490)
+    turn(p, x, 490, x, 290)
+    pt(p, x, 243)
+    turn(p, x, y, x + (z - x - w) / 2, y)
+    q(p, z - w - 30, y, z - w + 8, y + 69)
+    q(p, z - w + 23, y, shoulder, y)
+    close(p)
+    let c = (x + z) / 2
+    pt(p, z - w, 334)
+    q(p, z - w - 8, 490 - w, c, 490 - w)
+    turn(p, x + w, 490 - w, x + w, 287)
+    pt(p, x + w, 244)
+    turn(p, x + w, y + w, c - 2, y + w)
+    q(p, z - w - 12, y + w, z - w, 224)
+    cut(p)
+    advance
+}
+
+fn grouping(p: *Pen, bracket: bool, brace: bool) -> i64 {
+    let advance = if brace { width(p, 456, CELL) } else { width(p, 380, CELL) }
+    let t = 766
+    let b = 2 * AXIS - t
+    let h = pick(p, 73, 99)
+    let w = pick(p, 82, 117)
+    if bracket {
+        let l = width(p, 97, 143)
+        let r = width(p, 348, 480)
+        pt(p, l, t)
+        pt(p, r, t)
+        pt(p, r - 15, t - h)
+        pt(p, l + w, t - h)
+        pt(p, l + w, b + h)
+        pt(p, r, b + h)
+        pt(p, r, b)
+        pt(p, l + 51, b)
+        q(p, l, b, l, b + 51)
+        close(p)
+    } else if brace {
+        let l = width(p, 30, 59)
+        let r = width(p, 425, 520)
+        let x = width(p, 169, 216)
+        let y = x + w
+        let m = (l + r) / 2
+        let z = width(p, 366, 433)
+        let d = h / 2
+        pt(p, l, AXIS + d)
+        turn(p, x, AXIS + d, x, 455)
+        pt(p, x, 589)
+        turn(p, x, t, z, t)
+        pt(p, r, t)
+        pt(p, r - 15, t - h)
+        pt(p, z, t - h)
+        turn(p, y, t - h, y, 587)
+        pt(p, y, 452)
+        q(p, y, 336, m - 78, AXIS)
+        q(p, y, 272, y, 156)
+        pt(p, y, 21)
+        turn(p, y, b + h, z, b + h)
+        pt(p, r, b + h)
+        pt(p, r - 15, b)
+        pt(p, z, b)
+        turn(p, x, b, x, 19)
+        pt(p, x, 153)
+        turn(p, x, AXIS - d, l, AXIS - d)
+        close(p)
+    } else {
+        let l = width(p, 82, 133)
+        let r = width(p, 350, 459)
+        let d = pick(p, 69, 99)
+        pt(p, r - d, t + 25)
+        pt(p, r, t - 17)
+        q(p, l + w + 1, 560, l + w + 1, AXIS)
+        q(p, l + w + 1, 48, r, b + 17)
+        pt(p, r - d, b - 25)
+        q(p, l, 11, l, AXIS)
+        q(p, l, 597, r - d, t + 25)
+        close(p)
+    }
+    advance
+}
+
+fn hash(p: *Pen) -> i64 {
+    let m = width(p, 325, 290)
+    let d = width(p, 106, 98)
+    let s = pick(p, 35, 47)
+    for x in [m - d, m + d] {
+        poly(p, [[x-54-s,0],[x-54+s,0],[x+54+s,716],[x+54-s,716]])
+    }
+    let h = pick(p, 34, 46)
+    for y in [242, 474] {
+        let l = if y == 242 { 26 } else { 62 }
+        let r = 2 * m - 88 + l
+        poly(p, [[l+10,y+h],[r,y+h],[r-10,y-h],[l,y-h]])
+    }
+    2 * m
+}
+
+fn percent(p: *Pen) -> i64 {
+    let advance = width(p, 830, CELL)
+    let l = width(p, 40, 24)
+    let r = width(p, 346, 263)
+    let b = width(p, 314, 393)
+    let w = width(p, pick(p, 72, 91), pick(p, 63, 77))
+    let h = pick(p, 62, 80)
+    ring(p, l, b, r, 726, w, h)
+    ring(p, advance-r, -10, advance-l, 716-b, w, h)
+    let x = width(p, 143, 44)
+    let d = pick(p, 83, 102)
+    poly(p, [[x,0],[x+d,0],[advance-x,716],[advance-x-d,716]])
+    advance
+}
+
+fn star(p: *Pen) -> i64 {
+    let m = width(p, 243, 290)
+    let w = pick(p, 34, 47)
+    let h = pick(p, 30, 41)
+    let y = 394
+    let l = m - 193
+    let r = m + 193
+    box(p, m - w, y - 223, m + w, y + 223)
+    poly(p, [[l-w/2,y+111-h],[l+w/2,y+111+h],[r+w/2,y-111+h],[r-w/2,y-111-h]])
+    poly(p, [[l+w/2,y-111-h],[l-w/2,y-111+h],[r-w/2,y+111+h],[r+w/2,y+111-h]])
+    m * 2
+}
+
+fn dash(p: *Pen, y: i64, half: i64) {
+    box(p, 53, y - half, 527, y + half)
+}
+
+fn wave(p: *Pen, y: i64) {
+    let h = pick(p, 74, 97)
+    let l = 39
+    let r = 541
+    let a = y + 55 + h / 2
+    let b = y - 55 - h / 2
+    pt(p, l, y - 69)
+    q(p, l + 19, a, 179, a)
+    q(p, 225, a, 306, a - 52)
+    q(p, 376, b + h, 403, b + h)
+    q(p, 457, b + h, r - h + 6, y + 100)
+    pt(p, r, y + 69)
+    q(p, r - 19, b, 401, b)
+    q(p, 355, b, 274, b + 52)
+    q(p, 204, a - h, 177, a - h)
+    q(p, 123, a - h, l + h - 6, y - 100)
+    close(p)
+}
+
+fn chevron(p: *Pen, y: i64, h: i64) {
+    let w = weight(p)
+    let l = 66
+    let r = 493
+    let d = w * 3 / 5
+    poly(p, [[l,y+d],[r,y+h],[r,y+h-w-8],[l+w+26,y],
+             [r,y-h+w+8],[r,y-h],[l,y-d]])
+}
+
+fn operator(p: *Pen, c: u8) {
+    let d = weight(p) / 2
+    if c == '+' {
+        dash(p, AXIS, d)
+        box(p, 290 - d, AXIS - 236, 290 + d, AXIS + 236)
+    } else if c == '=' {
+        dash(p, AXIS - 99, d)
+        dash(p, AXIS + 99, d)
+    } else if c == '<' || c == '>' {
+        chevron(p, AXIS, 264)
+        if c == '>' { mirror(p, CELL) }
+    } else if c == '^' {
+        poly(p, [[49,338],[290-d,716],[290+d,716],[531,338],[521-2*d,338],
+                 [290,716-2*d-16],[59+2*d,338]])
+    } else if c == '~' { wave(p, AXIS) }
+    else { fatal("unknown punctuation") }
+}
+
+pub fn punctuation(p: *Pen, c: u8) -> i64 {
+    let h = weight(p)
+    let s = radius(p)
+    if c == ' ' { return width(p, 278, CELL) }
+    if c == '!' {
+        let x = width(p, 150, 290)
+        let d = pick(p, 51, 71)
+        poly(p, [[x-d,716],[x+d,716],[x+d-13,224],[x-d+13,224]])
+        dot(p, x, s - 5, s)
+        return 2 * x
+    }
+    if c == 34 || c == 39 {
+        let x = width(p, if c == 34 { 207 } else { 117 }, 290)
+        let d = pick(p, 47, 62)
+        let step = pick(p, 178, 211)
+        let n = if c == 34 { 2 } else { 1 }
+        for i in 0..n {
+            let a = if n == 1 { x } else { x + step * i - step / 2 }
+            poly(p, [[a-d,745],[a+d,745],[a+d-12,495],[a-d+8,495]])
+        }
+        return 2 * x
+    }
+    if c == '#' { return hash(p) }
+    if c == '$' {
+        let advance = upper(p, 'S')
+        let x = advance / 2
+        let d = pick(p, 33, 45)
+        box(p, x - d, 691, x + d, 832)
+        box(p, x - d, -116, x + d, 25)
+        return advance
+    }
+    if c == '%' { return percent(p) }
+    if c == '&' { return ampersand(p) }
+    if c == '(' || c == ')' || c == '[' || c == ']' || c == '{' || c == '}' {
+        let advance = grouping(p, c == '[' || c == ']', c == '{' || c == '}')
+        if c == ')' || c == ']' || c == '}' { mirror(p, advance) }
+        return advance
+    }
+    if c == '*' { return star(p) }
+    if c == ',' || c == '.' || c == ':' || c == 59 {
+        let x = width(p, pick(p, 135, 151), 290)
+        if c == ',' || c == 59 { comma(p, x, -4) }
+        else { dot(p, x, s - 5, s) }
+        if c == ':' || c == 59 { dot(p, x, 540 - s + 5, s) }
+        return x * 2
+    }
+    if c == '-' {
+        let m = width(p, 213, 290)
+        let d = width(p, 152, 218)
+        box(p, m - d, AXIS - h / 2, m + d, AXIS + h / 2)
+        return 2 * m
+    }
+    if c == '/' || c == 92 {
+        let m = width(p, 216, 290)
+        let l = width(p, 14, 47)
+        let r = 2 * m - l
+        let d = h + 9
+        poly(p, [[l,-154],[l+d,-154],[r,762],[r-d,762]])
+        if c == 92 { mirror(p, 2 * m) }
+        return 2 * m
+    }
+    if c == '?' { return question(p) }
+    if c == '@' { return at_sign(p) }
+    if c == '_' { box(p, 0, -158, CELL, -158 + h); return CELL }
+    if c == 96 {
+        let m = width(p, 164, 290)
+        poly(p, [[m-104,766],[m+h-67,766],[m+106,571],[m+106-h,571]])
+        return 2 * m
+    }
+    if c == '|' {
+        let x = width(p, 150, 290)
+        box(p, x - h / 2, -158, x + h / 2, 766)
+        return 2 * x
+    }
+    operator(p, c)
+    CELL
+}
+
+// Keep the previous and next signs equally far from a vertical shaft.
+fn arrow(p: *Pen, direction: i64) -> i64 {
+    let m = width(p, 432, CELL / 2)
+    let span = width(p, 383, 259)
+    let end = m + span
+    let depth = width(p, 272, 184)
+    let h = width(p, pick(p, 37, 49), pick(p, 33, 43))
+    let a = m - span
+    let d = a + 3 * h
+    let y = AXIS + 16
+    let head = a + depth
+    poly(p, [[a,y+h/2],[head,y+depth+h/2],[head+h*3/2,y+depth-h],
+             [d,y+h],[end,y+h],[end,y-h],[d,y-h],[head+h*3/2,y-depth+h],
+             [head,y-depth-h/2],[a,y-h/2]])
+    for i in 0..p.points.len {
+        let v = p.points.data + i
+        for j in 0..direction {
+            let dx = v.x - m
+            v.x = m + v.y - y
+            v.y = y - dx
+        }
+    }
+    m * 2
+}
+
+fn curly_quote(p: *Pen, single: bool, opening: bool) -> i64 {
+    let advance = width(p, if single { 273 } else { 471 }, CELL)
+    let x = advance / 2
+    if single { comma(p, x, 609) }
+    else {
+        comma(p, x - 101, 609)
+        comma(p, x + 101, 609)
+    }
+    if opening {
+        for i in 0..p.points.len {
+            let v = p.points.data + i
+            v.x = advance - v.x
+            v.y = 1190 - v.y
+        }
+    }
+    advance
+}
+
+fn micro(p: *Pen) -> i64 {
+    let advance = width(p, 625, CELL)
+    let w = pick(p, 88, 124)
+    let h = pick(p, 77, 108)
+    let l = width(p, 68, 57)
+    let x = l + w
+    let r = advance - 91
+    let u = r - w
+    let m = (x + u) / 2
+    pt(p, l, 540)
+    pt(p, x, 540)
+    pt(p, x, 221)
+    turn(p, x, h - 10, m, h - 10)
+    q(p, u - 30, h - 10, u, pick(p, 181, 206))
+    pt(p, u, 540)
+    pt(p, r, 540)
+    pt(p, r, 143)
+    q(p, r, h, advance - 18, h)
+    pt(p, advance - 26, 0)
+    q(p, u + 29, -6, u + 9, 72)
+    q(p, u - 45, -10, m - 18, -10)
+    q(p, x + 28, -10, x, 37)
+    pt(p, x, -212)
+    pt(p, l, -212)
+    close(p)
+    if p.italic { slant(p) }
+    advance
+}
+
+fn relations(f: *Font) {
+    let p = f.p
+    let h = weight(p) / 2
+    let d = pick(p, 26, 35)
+    for i in 0..4 {
+        let advance = arrow(p, i)
+        store(f, 0x2190 + i, advance);
+    }
+    dash(p, AXIS, h)
+    store(f, 0x2212, CELL);
+    for y in [AXIS - 136, AXIS + 136] { dash(p, y, h) }
+    box(p, 290-h, AXIS-44, 290+h, AXIS+316)
+    // The lower end of the plus needs some room above the minus.
+    store(f, 0xb1, CELL);
+    poly(p, [[106-d,AXIS+184-d],[106+d,AXIS+184+d],[474+d,AXIS-184+d],[474-d,AXIS-184-d]])
+    poly(p, [[106+d,AXIS-184-d],[106-d,AXIS-184+d],[474-d,AXIS+184+d],[474+d,AXIS+184-d]])
+    store(f, 0xd7, CELL);
+    dash(p, AXIS, h)
+    for y in [AXIS + 196, AXIS - 196] { dot(p, 290, y, radius(p)-9) }
+    store(f, 0xf7, CELL);
+    for y in [AXIS + 99, AXIS - 99] { wave(p, y) }
+    store(f, 0x2248, CELL);
+    operator(p, '=')
+    poly(p, [[104,33],[104+h*2,33],[476,575],[476-h*2,575]])
+    store(f, 0x2260, CELL);
+    for c in [0x2264, 0x2265] {
+        chevron(p, 409, 206)
+        if c == 0x2265 { mirror(p, CELL) }
+        dash(p, 71, h)
+        store(f, c, CELL);
+    }
+}
+
+pub fn extras(f: *Font) {
+    let p = f.p
+    let s = radius(p)
+    let h = weight(p) / 2
+    map(f, 0xa0, f.ids[32])
+    let degree = width(p, 186, 290)
+    ring(p, degree - 135, 451, degree + 135, 721, h + 23, h + 22)
+    store(f, 0xb0, degree * 2);
+    let mu = micro(p)
+    map(f, 0x3bc, store(f, 0xb5, mu))
+    let middle = width(p, 154, 290)
+    dot(p, middle, AXIS, s - 5)
+    store(f, 0xb7, 2 * middle);
+    for c in [0x2010, 0x2011] { map(f, c, f.ids[45]) }
+    dash(p, AXIS, h)
+    store(f, 0x2013, CELL);
+    let line = width(p, 926, CELL)
+    let side = width(p, 45, 0)
+    box(p, side, AXIS-h, line-side, AXIS+h)
+    store(f, 0x2014, line);
+    for cp in [0x2018, 0x2019, 0x201c, 0x201d] {
+        let advance = curly_quote(p, cp < 0x201c, cp % 2 == 0)
+        store(f, cp, advance);
+    }
+    let bullet = width(p, 232, 290)
+    dot(p, bullet, AXIS, s + 53)
+    store(f, 0x2022, bullet * 2);
+    let pitch = width(p, 267, 194)
+    let dots = width(p, 801, CELL)
+    let size = if p.mono { s - 11 } else { s }
+    for x in [-pitch, 0, pitch] { dot(p, dots / 2 + x, size - 5, size) }
+    store(f, 0x2026, dots);
+    let won = upper(p, 'W')
+    box(p, 10, 340 - h + 8, won-10, 340 + h - 8)
+    store(f, 0x20a9, won);
+    relations(f)
+    wide(f, 0x3000);
+    comma(p, 162, 0)
+    wide(f, 0x3001);
+    ring(p, 76, -71, 354, 207, h + 24, h + 24)
+    wide(f, 0x3002);
+}

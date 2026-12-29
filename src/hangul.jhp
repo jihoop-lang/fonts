@@ -1,0 +1,306 @@
+// The vowel determines the space available for each initial. A final
+// shortens the top pair, and sits under the right stem or centered base.
+import std.arena { alloc_array }
+import "consonants.jhp" { consonant }
+import "draw.jhp" { Pen, pt, q, close, box, poly, pick }
+import "glyphs.jhp" { Font, wide, map, syllable }
+
+// ㅏ ㅐ ㅑ ㅒ ㅓ ㅔ ㅕ ㅖ ㅗ ㅘ ㅙ ㅚ ㅛ ㅜ ㅝ ㅞ ㅟ ㅠ ㅡ ㅢ ㅣ
+fn vertical(v: i64) -> i64 {
+    let stems = [0,1,2,3,4,5,6,7,-1,0,1,20,-1,-1,4,5,20,-1,-1,20,20]
+    if v < 0 || v >= stems.len { return -1 }
+    stems[v]
+}
+
+fn below(v: i64) -> i64 {
+    if v >= 8 && v <= 12 { return if v == 12 { 12 } else { 8 } }
+    if v >= 13 && v <= 17 { return if v == 17 { 17 } else { 13 } }
+    if v == 18 || v == 19 { return 18 }
+    -1
+}
+
+// A jamo in isolation is centered. The other three forms describe how
+// the short stroke meets a neighboring consonant in 거, 어 and 고.
+type Placement = Isolated | Separate | Joined | UnderHook
+
+// Only carry a short vowel stroke into a matching long edge.
+fn joins(k: str, v: i64) -> bool {
+    let loop = k == "ㅁ" || k == "ㅂ" || k == "ㅇ"
+    if v >= 4 && v <= 7 { return loop || k == "ㅃ" }
+    if v < 8 || v > 12 { return false }
+    loop || k == "ㄴ" || k == "ㄷ" || k == "ㄹ" ||
+        k == "ㅌ" || k == "ㅍ" || k == "ㅎ"
+}
+
+pub fn stem(p: *Pen, x: i64, b: i64, t: i64, w: i64) {
+    let l = x - w / 2
+    let r = l + w
+    let a = w / 3
+    pt(p, l, b)
+    pt(p, l, t - a)
+    q(p, l, t, l + a, t)
+    pt(p, r, t)
+    pt(p, r, b + a)
+    q(p, r, b, r - a, b)
+    close(p)
+}
+
+fn upright(p: *Pen, v: i64, closed: bool, place: Placement) {
+    let alone = place == Isolated
+    let kind = vertical(v)
+    let right = kind < 4
+    let dual = kind % 2 == 1
+    let plain = kind == 20
+    let compound = v == 14 || v == 15
+    let w = if dual { pick(p, 78, 108) } else { pick(p, 84, 118) }
+    let h = if closed { pick(p, 68, 94) } else { pick(p, 74, 103) }
+    let b = if closed { 265 } else { -85 }
+    let t = 804
+    var x = if plain { 811 } else if right { 727 } else { 844 }
+    if dual { x = if right { 602 } else { 648 } }
+    if alone && below(v) < 0 {
+        x = if plain { 500 } else if right { 357 } else { 643 }
+        if dual { x = if right { 360 } else { 490 } }
+    }
+    if dual {
+        stem(p, x + (if right { 262 } else { 214 }), b, t, w)
+    }
+    stem(p, x, b + (if dual { 27 } else { 0 }), t, w)
+    if plain { return }
+
+    let l = if right { x }
+            else if alone { x - (if dual { 224 } else { 282 }) }
+            else if place == Joined { if dual { 379 } else { 476 } }
+            else if compound { if dual { 443 } else { 530 } }
+            else if dual { 477 } else { 586 }
+    let r = if right { x + (if dual { 262 } else if alone { 282 } else { 213 }) } else { x }
+    // The short left arm in ㅝ and ㅞ sits below the horizontal bar.
+    let mid = if compound { if closed { 318 } else if alone { 229 } else { 124 } }
+              else if closed { 540 } else { 380 }
+    let dy = if closed { 88 } else { 117 }
+    let double = kind == 2 || kind == 3 || kind == 6 || kind == 7
+    let d = if right && !dual { 12 } else { 0 }
+    for i in 0..(if double { 2 } else { 1 }) {
+        let y = mid - h / 2 + (if !double { 0 } else if i == 0 { dy } else { -dy })
+        poly(p, [[l,y],[r-d,y],[r,y+h],[l,y+h]])
+    }
+}
+
+fn base_right(p: *Pen, v: i64) -> i64 {
+    let kind = vertical(v)
+    if kind < 0 { return 940 }
+    if kind == 1 { return pick(p, 493, 478) }
+    if kind == 5 { return pick(p, 550, 536) }
+    if kind == 0 { return pick(p, 616, 603) }
+    685
+}
+
+fn base_y(v: i64, closed: bool) -> i64 {
+    let down = v >= 13 && v <= 17
+    if v == 14 || v == 15 { return if closed { 425 } else { 278 } }
+    if closed { return if down { 370 } else { 267 } }
+    if down { return if v == 16 { 228 } else { 194 } }
+    if vertical(v) >= 0 { return 91 }
+    22
+}
+
+fn rise_y(v: i64, closed: bool) -> i64 {
+    if closed { return 476 }
+    if vertical(v) >= 0 { return 366 }
+    312
+}
+
+fn base(p: *Pen, v: i64, closed: bool, place: Placement) {
+    let kind = below(v)
+    let wide = vertical(v) < 0
+    let down = kind == 13 || kind == 17
+    let dual = kind == 12 || kind == 17
+    let l = 60
+    let r = base_right(p, v)
+    let mid = (l + r) / 2
+    let h = if closed { pick(p, 65, 88) } else { pick(p, 74, 101) }
+    let w = if dual { pick(p, 78, 107) } else { pick(p, 83, 116) }
+    let u = if wide { 0 } else if closed { 15 } else { 28 }
+    var y = base_y(v, closed)
+    var end = if down { if closed { 262 } else if wide { -86 } else { -28 } }
+              else { rise_y(v, closed) + (if place == Joined { 32 } else { -30 }) }
+    if place == Isolated {
+        y = if down { if wide { 498 } else { 396 } } else if kind == 18 { 332 } else { 190 }
+        end = if down { 108 } else if wide { 660 } else { 572 }
+    }
+    pt(p, l + 10, y + h)
+    q(p, mid, y + h, r - u / 3, y + h + u)
+    pt(p, r, y + u)
+    q(p, mid, y, l, y)
+    close(p)
+    if kind == 18 { return }
+    let bottom = if down { end } else { y + h / 2 }
+    let top = if down { y + h / 2 } else { end }
+    // Move the single tick toward the open side of ㄱ and ㅋ.
+    let shift = if place != UnderHook { 0 } else if v == 10 { 68 } else { 46 }
+    let x = mid - w / 2 - shift
+    if dual {
+        let dx = if down { 155 } else { 132 }
+        box(p, x - dx, bottom, x - dx + w, top)
+        box(p, x + dx, bottom, x + dx + w, top)
+    } else { box(p, x, bottom, x + w, top) }
+}
+
+fn vowel(f: *Font, v: i64, closed: bool, place: Placement) -> i64 {
+    if vertical(v) >= 0 { upright(f.p, v, closed, place) }
+    if below(v) >= 0 { base(f.p, v, closed, place) }
+    wide(f, if place == Isolated { 0x314f + v } else { -1 })
+}
+
+fn paired(k: str) -> bool {
+    k == "ㄲ" || k == "ㄸ" || k == "ㅃ" || k == "ㅆ" || k == "ㅉ"
+}
+
+fn sloped(k: str) -> bool {
+    k == "ㅅ" || k == "ㅆ" || k == "ㅈ" || k == "ㅉ" || k == "ㅊ"
+}
+
+fn beside(p: *Pen, k: str, v: i64, closed: bool) {
+    let kind = vertical(v)
+    let dual = kind % 2 == 1
+    let right = kind < 4
+    let cap = k == "ㅊ" || k == "ㅎ"
+    let compact = k == "ㅁ" || k == "ㄷ" || k == "ㅌ" || k == "ㅂ" || k == "ㅍ"
+    var l = if dual { 67 } else { 84 }
+    var r = if kind == 20 { 597 } else if dual { if right { 465 } else { 400 } }
+            else if right { 540 } else { 503 }
+    var b = if closed { 303 } else { 92 }
+    var t = if closed { 755 } else { 700 }
+    if compact { b += 19; t -= 16; l += 12 }
+    if k == "ㅇ" { l -= 6; b -= 7; t += 4 }
+    if k == "ㄹ" { r -= 7 }
+    if k == "ㅍ" { l -= 16; r += 15 }
+    if k == "ㄴ" || k == "ㄷ" || k == "ㅌ" { r += if dual { 22 } else if right { 38 } else { 27 } }
+    if sloped(k) {
+        l -= 31
+        r += 33
+        b -= 20
+    }
+    if paired(k) {
+        if !sloped(k) { l -= 20; r += 24 }
+        if !closed { b += 43; t -= 21 }
+    }
+    if cap { t += if closed { 67 } else { 87 } }
+    if joins(k, v) { r = if dual { 429 } else { 530 } }
+    consonant(p, k, l, b, r, t, true)
+}
+
+fn above(p: *Pen, k: str, v: i64, closed: bool) {
+    let kind = below(v)
+    let wide = vertical(v) < 0
+    let up = kind == 8 || kind == 12
+    let hook = k == "ㄱ" || k == "ㅋ" || k == "ㄲ"
+    let cap = k == "ㅊ" || k == "ㅎ"
+    let r = base_right(p, v)
+    let mid = (60 + r) / 2
+    var half = if wide { 309 } else { (r - 60) / 2 - 54 }
+    if k == "ㅇ" { half -= 23 }
+    if sloped(k) { half += if closed && wide { -14 } else { 22 } }
+    if k == "ㅎ" { half += if wide { pick(p, -24, -14) } else { pick(p, 12, 17) } }
+    if paired(k) { half += if wide { 48 } else { 26 } }
+    var b = base_y(v, closed) + (if closed { 144 } else { 175 })
+    var t = if closed { 795 } else { 746 }
+    if up {
+        b = rise_y(v, closed)
+        if !joins(k, v) { b += 39 }
+        // A centered tick can rise into the wedge between the legs.
+        if k == "ㅈ" || k == "ㅊ" || k == "ㅅ" {
+            b -= if v == 12 { 17 } else if wide { 61 } else { 40 }
+        }
+        if hook && k != "ㄲ" && v != 12 {
+            b -= if closed { 71 } else { 117 }
+            if !wide { half += 18 }
+        }
+    } else if kind != 18 && hook {
+        b = base_y(v, closed) + 36
+    }
+    if !up && closed && wide && (sloped(k) || k == "ㅎ") { b -= pick(p, 15, 5) }
+    if k == "ㅈ" || k == "ㅅ" || k == "ㅉ" { t += 14 }
+    if cap { t += if closed { 51 } else { 49 } }
+    if closed && (k == "ㅂ" || k == "ㅃ" || cap) { t += 18 }
+    if k == "ㅇ" { t += 11 }
+    consonant(p, k, mid - half, b, mid + half, t, false)
+}
+
+// Align the final with the stem above. A horizontal vowel uses the
+// middle of the em. A cluster reaches further on both sides.
+fn final_part(p: *Pen, k: str, row: i64) {
+    let cluster = k == "ㄳ" || k == "ㄵ" || k == "ㄶ" || k == "ㅄ" ||
+                  k == "ㄺ" || k == "ㄻ" || k == "ㄼ" || k == "ㄽ" || k == "ㄾ" || k == "ㄿ" || k == "ㅀ"
+    let center = if row == 0 { 500 } else if row == 1 { 476 } else { 526 }
+    let half = if cluster { 367 } else if k == "ㅇ" || k == "ㅂ" || k == "ㅊ" { 286 }
+               else if k == "ㅎ" { pick(p, 241, 253) } else if k == "ㅆ" || k == "ㄲ" { 335 }
+               else if k == "ㅈ" { 296 } else { 305 }
+    let complex = cluster || k == "ㅎ" || k == "ㅂ" || k == "ㄹ" || k == "ㅌ" || sloped(k)
+    let top = if complex { 207 } else if k == "ㄱ" || k == "ㄲ" { 158 } else { 188 }
+    let b = if k == "ㅊ" || k == "ㅎ" { -113 }
+            else if complex || k == "ㅇ" { -100 } else { -78 }
+    consonant(p, k, center - half, b, center + half, top, false)
+}
+
+struct Forms { first: [19]i64, middle: i64, joined: i64, hook: i64 }
+
+fn medial(set: *Forms, k: str, v: i64) -> i64 {
+    if joins(k, v) { return set.joined }
+    if (k == "ㄱ" || k == "ㅋ") && set.hook != 0 { return set.hook }
+    set.middle
+}
+
+pub fn add_hangul(f: *Font) {
+    let initials: [19]str = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"]
+    let finals: [28]str = ["","ㄱ","ㄲ","ㄳ","ㄴ","ㄵ","ㄶ","ㄷ","ㄹ","ㄺ","ㄻ","ㄼ","ㄽ","ㄾ","ㄿ","ㅀ","ㅁ","ㅂ","ㅄ","ㅅ","ㅆ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"]
+    let letters: [30]str = ["ㄱ","ㄲ","ㄳ","ㄴ","ㄵ","ㄶ","ㄷ","ㄸ","ㄹ","ㄺ","ㄻ","ㄼ","ㄽ","ㄾ","ㄿ","ㅀ","ㅁ","ㅂ","ㅃ","ㅄ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"]
+    for i, k in letters {
+        consonant(f.p, k, 168, 67, 832, 671, false)
+        let id = wide(f, 0x3131 + i)
+        for j, letter in initials { if letter == k { map(f, 0x1100 + j, id) } }
+        for j, letter in finals { if letter == k { map(f, 0x11a7 + j, id) } }
+    }
+    for v in 0..21 {
+        map(f, 0x1161 + v, vowel(f, v, false, Isolated))
+    }
+    let forms = alloc_array(Forms, f.mem, 42)
+    let tails = alloc_array(i64, f.mem, 84)
+    // ㅏ / ㅑ and similar pairs have different ticks but the same left space.
+    let model = [0,1,0,1,4,5,4,5,8,9,10,11,12,13,14,15,16,13,18,19,20]
+    for row in 0..2 {
+        for v in 0..21 {
+            let set = forms + row * 21 + v
+            if model[v] == v {
+                for i, k in initials {
+                    if below(v) < 0 { beside(f.p, k, v, row == 1) }
+                    else { above(f.p, k, v, row == 1) }
+                    set.first[i] = wide(f, -1)
+                }
+            } else { set.first = forms[row * 21 + model[v]].first }
+            set.middle = vowel(f, v, row == 1, Separate)
+            if v >= 4 && v <= 12 { set.joined = vowel(f, v, row == 1, Joined) }
+            if v >= 8 && v <= 11 { set.hook = vowel(f, v, row == 1, UnderHook) }
+        }
+    }
+    for row in 0..3 {
+        for t in 1..28 {
+            final_part(f.p, finals[t], row)
+            tails[row * 28 + t] = wide(f, -1)
+        }
+    }
+    for l, k in initials {
+        for v in 0..21 {
+            let cp = 0xac00 + (l * 21 + v) * 28
+            let open = forms + v
+            let closed = forms + v + 21
+            syllable(f, cp, [open.first[l], medial(open, k, v)])
+            let mid = medial(closed, k, v)
+            let kind = vertical(v)
+            let offset = if kind < 0 { 0 } else if kind == 0 || kind == 2 { 28 } else { 56 }
+            for t in 1..28 {
+                syllable(f, cp + t, [closed.first[l], mid, tails[offset + t]])
+            }
+        }
+    }
+}

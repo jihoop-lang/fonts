@@ -1,0 +1,410 @@
+// Letters with their own joins. Keep the counters of AE and OE open
+// by thinning the common stem at coding widths.
+import "draw.jhp" { Pen, pt, q, turn, close, cut, poly, box, dot, pick, width, slant }
+import "glyphs.jhp" { Font, store, map }
+import "upper.jhp" { upper }
+import "lower.jhp" { lower, dotless }
+import "style.jhp" { CELL }
+
+fn letter(f: *Font, cp: i64, advance: i64) {
+    if f.p.italic { slant(f.p) }
+    store(f, cp, advance);
+}
+
+fn capital_join(p: *Pen, round: bool) -> i64 {
+    let advance = width(p, if round { 965 } else { 933 }, CELL)
+    let l = if round { width(p, 52, 30) } else { width(p, 14, 8) }
+    let r = advance - width(p, 41, 21)
+    let x = width(p, 421, 251)
+    let w = width(p, pick(p, 92, 132), pick(p, 73, 101))
+    let h = width(p, pick(p, 80, 113), pick(p, 73, 101))
+    let t = x + w
+    let cross = pick(p, 181, 161)
+    let k = if round { x - w/2 } else { x - w*3/4 }
+    pt(p, k, 716)
+    pt(p, r, 716)
+    pt(p, r - 14, 716 - h)
+    pt(p, t, 716 - h)
+    pt(p, t, 409)
+    pt(p, r - 38, 409)
+    pt(p, r - 38, 410 - h)
+    pt(p, t, 410 - h)
+    pt(p, t, h + 19)
+    q(p, t, h, t + 21, h)
+    pt(p, r + 7, h)
+    pt(p, r + 7, 0)
+    if round {
+        pt(p, k, 0)
+        turn(p, l, 0, l, 325)
+        pt(p, l, 391)
+        turn(p, l, 716, k, 716)
+        close(p)
+        pt(p, x, h)
+        turn(p, l + w, h, l + w, 321)
+        pt(p, l + w, 395)
+        turn(p, l + w, 716 - h, x, 716 - h)
+        cut(p)
+    } else {
+        let leg = w + width(p, 10, 2)
+        let tip = if p.bold { 591 } else { 625 }
+        let foot = l + leg
+        pt(p, x, 0)
+        pt(p, x, cross)
+        pt(p, foot + (x-foot)*cross/tip - 1, cross)
+        pt(p, foot, 0)
+        pt(p, l, 0)
+        close(p)
+        pt(p, x, tip)
+        pt(p, x, cross+h)
+        pt(p, foot + (x-foot)*(cross+h)/tip, cross+h)
+        cut(p)
+    }
+    advance
+}
+
+fn small_join(p: *Pen, round: bool) -> i64 {
+    let advance = width(p, if round { 951 } else { 888 }, CELL)
+    let l = width(p, 42, 33)
+    let r = advance - width(p, 42, 33)
+    let w = width(p, pick(p, 88, 126), pick(p, 67, 90))
+    let h = width(p, pick(p, 74, 99), pick(p, 66, 86))
+    let x = (advance - w)/2
+    let t = x + w
+    let m = advance/2
+    let a = (l + x)/2
+    let e = (t + r)/2
+    let y = pick(p, 242, 229)
+    let cutback = width(p, 52, 29)
+    let join = pick(p, 464, 477)
+    pt(p, a+8, 550)
+    q(p, x-12, 550, m-2, join)
+    q(p, t+8, 550, e, 550)
+    turn(p, r, 550, r, 300)
+    pt(p, r, y)
+    pt(p, t, y)
+    turn(p, t, h-10, e+10, h-10)
+    q(p, r-cutback-32, h-10, r-cutback, h+49)
+    pt(p, r-3, 77)
+    q(p, r-cutback-4, -10, e, -10)
+    q(p, t+9, -10, m-6, 540-join)
+    q(p, x-13, -10, a, -10)
+    if round {
+        turn(p, l, -10, l, 229)
+        pt(p, l, 302)
+        turn(p, l, 550, a+8, 550)
+    } else {
+        turn(p, l, -10, l, 149)
+        turn(p, l, y+h, a+14, y+h)
+        pt(p, x, y+h)
+        pt(p, x, y+h+28)
+        turn(p, x, 550-h, a+9, 550-h)
+        q(p, l+cutback+37, 550-h, l+cutback+12, 482-h)
+        pt(p, l+12, 478)
+        q(p, l+cutback+12, 550, a+8, 550)
+    }
+    close(p)
+    pt(p, t, y+h)
+    turn(p, t, 550-h, e, 550-h)
+    turn(p, r-w, 550-h, r-w, y+h)
+    cut(p)
+    if round {
+        pt(p, a+5, 550-h)
+        turn(p, x, 550-h, x, 309)
+        pt(p, x, 233)
+        turn(p, x, h-10, a+5, h-10)
+        turn(p, l+w, h-10, l+w, 226)
+        pt(p, l+w, 313)
+        turn(p, l+w, 550-h, a+5, 550-h)
+    } else {
+        pt(p, x, y)
+        pt(p, a+10, y)
+        turn(p, l+w, y, l+w, 151)
+        q(p, l+w, h-10, a+4, h-10)
+        q(p, x-23, h-10, x+4, 150)
+    }
+    cut(p)
+    advance
+}
+
+fn sharp_s(p: *Pen, cap: bool) -> i64 {
+    let advance = width(p, if cap { 698 } else { 619 }, CELL)
+    let l = width(p, 68, 56)
+    let r = advance - 44
+    let w = pick(p, 88, 122)
+    let x = l + w
+    let h = pick(p, 76, 101)
+    let t = if cap { 716 } else { 766 }
+    let m = advance / 2
+    let a = m - 41
+    let b = m + 23
+    pt(p, l, 0)
+    pt(p, l, t - 247)
+    turn(p, l, t, m, t)
+    if cap {
+        pt(p, r - 96, t)
+        pt(p, r - 24, t-102)
+        pt(p, b+6, 419)
+    } else {
+        turn(p, r-34, t, r-34, 591)
+        q(p, r-34, 489, b+27, 425)
+    }
+    q(p, r, 360, r, 189)
+    turn(p, r, -10, b+14, -10)
+    q(p, a+39, -10, a-3, 12)
+    pt(p, a+11, h+12)
+    q(p, a+55, h-10, b+11, h-10)
+    turn(p, r-w, h-10, r-w, 189)
+    q(p, r-w, 316, a+6, 373)
+    pt(p, a+6, 445)
+    if cap {
+        pt(p, r-w-42, t-h)
+        pt(p, m, t-h)
+    } else {
+        q(p, r-w-31, 519, r-w-31, 594)
+        q(p, r-w-31, t-h, m, t-h)
+    }
+    turn(p, x, t-h, x, t-237)
+    pt(p, x, 0)
+    close(p)
+    advance
+}
+
+fn thorn(p: *Pen, cap: bool) -> i64 {
+    let advance = width(p, if cap { 650 } else { 591 }, CELL)
+    let w = pick(p, 90, 129)
+    let h = pick(p, 78, 107)
+    let l = width(p, 70, 66)
+    let r = advance - width(p, 44, 50)
+    let x = l+w
+    let y = if cap { 358 } else { 270 }
+    let high = if cap { 595 } else { 550 }
+    let low = if cap { 114 } else { -10 }
+    let m = (x+r)/2 - 24
+    let bottom = if cap { 0 } else { -212 }
+    let top = if cap { 716 } else { 756 }
+    pt(p, l, bottom)
+    pt(p, l, top)
+    pt(p, x, top)
+    pt(p, x, high)
+    pt(p, m, high)
+    turn(p, r, high, r, y)
+    turn(p, r, low, m, low)
+    pt(p, x, low)
+    pt(p, x, bottom)
+    close(p)
+    pt(p, x, high-h)
+    pt(p, m, high-h)
+    turn(p, r-w, high-h, r-w, y)
+    turn(p, r-w, low+h, m, low+h)
+    pt(p, x, low+h)
+    cut(p)
+    advance
+}
+
+fn eth(p: *Pen) -> i64 {
+    let advance = width(p, 596, CELL)
+    let l = width(p, 44, 56)
+    let r = advance - l
+    let w = pick(p, 91, 127)
+    let h = pick(p, 77, 106)
+    let m = advance/2
+    let u = r-w
+    let t = 523
+    pt(p, 102, 702)
+    pt(p, 149, 768)
+    q(p, r, 621, r, 288)
+    turn(p, r, -10, m, -10)
+    turn(p, l, -10, l, 249)
+    turn(p, l, t, m-19, t)
+    q(p, m+36, t, u-16, 476)
+    q(p, m+40, 627, 102, 702)
+    close(p)
+    pt(p, m, t-h)
+    turn(p, u, t-h, u, 249)
+    turn(p, u, h-10, m, h-10)
+    turn(p, l+w, h-10, l+w, 249)
+    turn(p, l+w, t-h, m, t-h)
+    cut(p)
+    let k = h - 14
+    poly(p, [[142,544],[112,544+k],[443,815],[474,815-k]])
+    advance
+}
+
+fn strokes(f: *Font) {
+    let p = f.p
+    let h = pick(p, 70, 94)
+    let d = upper(p, 'D')
+    box(p, 13, 365-h/2, d/2, 365+h/2)
+    letter(f, 0xd0, d)
+    map(f, 0x110, f.ids[0xd0])
+    let small_d = lower(p, 'd')
+    box(p, small_d-269, 603, small_d-5, 603+h)
+    letter(f, 0x111, small_d)
+    for c in ['O', 'o', 'L', 'l', 'H', 'h'] {
+        let cap = c <= 'Z'
+        let a = if cap { upper(p, c) } else { lower(p, c) }
+        let half = h/2
+        if c == 'O' || c == 'o' {
+            let t = if cap { 747 } else { 575 }
+            let x = width(p, 33, 16)
+            poly(p, [[x+2,-19],[x+2+2*half,-39],[a-x,t-18],[a-x-2*half,t]])
+            letter(f, if cap { 0xd8 } else { 0xf8 }, a)
+        } else if c == 'L' || c == 'l' {
+            let x = if cap { width(p, 301, 347) } else { width(p, a - 9, 415) }
+            let left = if cap || !p.mono { 6 } else { 121 }
+            poly(p, [[left,228],[left,228+h+12],[x,412+h+12],[x,412]])
+            letter(f, if cap { 0x141 } else { 0x142 }, a)
+        } else {
+            let r = if cap { a - 17 } else { width(p, 282, 299) }
+            let y = if cap { 544 } else { 599 }
+            box(p, 14, y, r, y+h)
+            letter(f, if cap { 0x126 } else { 0x127 }, a)
+        }
+    }
+}
+
+// The vertical caron sits just to the right of the ascender in Slovak.
+// On the fixed pitch d, tighten the bowl to leave room for the mark.
+fn side_mark(p: *Pen, x: i64) {
+    let w = pick(p, 83, 105)
+    pt(p, x-w, 757)
+    pt(p, x, 757)
+    q(p, x-5, 650, x-78, 569)
+    pt(p, x-133, 587)
+    q(p, x-w-4, 657, x-w, 757)
+    close(p)
+}
+
+fn carons(f: *Font) {
+    let p = f.p
+    let d = lower(p, 'd')
+    if p.mono {
+        for i in 0..p.points.len {
+            let v = p.points.data + i
+            v.x = (v.x-41)*83/100
+        }
+    }
+    side_mark(p, if p.mono { 569 } else { d+90 })
+    letter(f, 0x10f, width(p, d+109, CELL))
+    let l = upper(p, 'L')
+    side_mark(p, l-108)
+    letter(f, 0x13d, l)
+    let small = lower(p, 'l')
+    side_mark(p, width(p, 329, 533))
+    letter(f, 0x13e, width(p, small+75, CELL))
+    let t = lower(p, 't')
+    side_mark(p, t-20)
+    letter(f, 0x165, t)
+    let g = lower(p, 'g')
+    let m = g/2
+    pt(p, m+31, 606)
+    pt(p, m-pick(p, 66, 84), 606)
+    q(p, m-58, 713, m+47, 786)
+    pt(p, m+97, 756)
+    q(p, m+23, 696, m+31, 606)
+    close(p)
+    letter(f, 0x123, g)
+}
+
+fn dutch(p: *Pen, cap: bool) -> i64 {
+    let a = width(p, if cap { 732 } else { 496 }, CELL)
+    let l = width(p, 76, 66)
+    let r = a-l
+    let w = pick(p, 90, 125)
+    let h = pick(p, 76, 108)
+    let top = if cap { 716 } else { 540 }
+    let b = if cap { -10 } else { -219 }
+    let end = if cap { l+w+56 } else { 110 }
+    let mid = (end+r)/2
+    box(p, l, 0, l+w, top)
+    if cap { box(p, l+w+79, top-h, r, top) }
+    else {
+        for x in [l+w/2, r-w/2] { dot(p, x, 704, pick(p, 60, 75)) }
+    }
+    pt(p, r-w, top)
+    pt(p, r, top)
+    pt(p, r, b+206)
+    turn(p, r, b, mid, b)
+    q(p, end+38, b, end-9, b+pick(p, 60, 72))
+    pt(p, end+41, b+h+48)
+    q(p, end+78, b+h, mid+7, b+h)
+    turn(p, r-w, b+h, r-w, b+200)
+    close(p)
+    a
+}
+
+fn extensions(f: *Font) {
+    let p = f.p
+    let w = pick(p, 88, 128)
+    let h = pick(p, 76, 103)
+    letter(f, 0x132, dutch(p, true))
+    letter(f, 0x133, dutch(p, false))
+    let k = lower(p, 'k')
+    for i in 0..p.points.len {
+        let v = p.points.data + i
+        if v.y == 756 { v.y = 540 }
+    }
+    letter(f, 0x138, k)
+    let el = upper(p, 'L')
+    dot(p, el-142, 351, pick(p, 63, 78))
+    letter(f, 0x13f, el)
+    let little = lower(p, 'l')
+    dot(p, width(p, 301, 480), 351, pick(p, 61, 75))
+    letter(f, 0x140, width(p, little+88, CELL))
+    let n = lower(p, 'n')
+    for i in 0..p.points.len {
+        let v = p.points.data+i
+        v.x = if p.mono { v.x*83/100 + 77 } else { v.x + 134 }
+    }
+    side_mark(p, 153)
+    letter(f, 0x149, width(p, n+134, CELL))
+    for cap in [true, false] {
+        let a = if cap { upper(p, 'N') } else { lower(p, 'n') }
+        let x = if cap { width(p, a-78, 519) } else { a-width(p, pick(p, 68, 59), pick(p, 76, 66)) }
+        let u = if cap { x-width(p, pick(p, 90, 126), pick(p, 83, 112)) } else { x-w }
+        let m = x-208
+        pt(p, x, 30)
+        pt(p, x, -10)
+        turn(p, x, -220, m, -220)
+        pt(p, m-79, -220)
+        pt(p, m-62, h-220)
+        turn(p, u, h-220, u, -9)
+        pt(p, u, 30)
+        close(p)
+        letter(f, if cap { 0x14a } else { 0x14b }, a)
+        let advance = if cap { upper(p, 'T') } else { lower(p, 't') }
+        let y = if cap { 320 } else { 242 }
+        let side = if cap { 101 } else { 32 }
+        box(p, side, y, advance-side, y+h-7)
+        letter(f, if cap { 0x166 } else { 0x167 }, advance)
+    }
+    let a = width(p, 371, CELL)
+    let x = width(p, 98, 196)
+    pt(p, x, 0)
+    pt(p, x, 547)
+    turn(p, x, 766, a-93, 766)
+    pt(p, a-12, 766)
+    pt(p, a-29, 766-h)
+    turn(p, x+w, 766-h, x+w, 547)
+    pt(p, x+w, 0)
+    close(p)
+    letter(f, 0x17f, a)
+}
+
+pub fn latin(f: *Font) {
+    let p = f.p
+    letter(f, 0xc6, capital_join(p, false))
+    letter(f, 0xe6, small_join(p, false))
+    letter(f, 0x152, capital_join(p, true))
+    letter(f, 0x153, small_join(p, true))
+    letter(f, 0xdf, sharp_s(p, false))
+    letter(f, 0x1e9e, sharp_s(p, true))
+    letter(f, 0xde, thorn(p, true))
+    letter(f, 0xfe, thorn(p, false))
+    letter(f, 0xf0, eth(p))
+    letter(f, 0x131, dotless(p, 'i'))
+    letter(f, 0x237, dotless(p, 'j'))
+    strokes(f)
+    carons(f)
+    extensions(f)
+}

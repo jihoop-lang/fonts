@@ -1,0 +1,243 @@
+// Lining figures have the same tabular rhythm in both faces. Keep the
+// aperture in 4 open and the cap of 7 clear of both I and T.
+import "draw.jhp" { Pen, pt, q, turn, close, cut, dot, pick }
+import std.io { fatal }
+import "style.jhp" { CELL }
+
+// Straight flanks keep 0 distinct from O even when the dot at its
+// center is only one pixel wide.
+fn zero(p: *Pen) {
+    let w = pick(p, 90, 119)
+    let h = pick(p, 79, 106)
+    let l = 57
+    let r = 523
+    pt(p, 290, 727)
+    q(p, r, 727, r, 463)
+    pt(p, r, 253)
+    q(p, r, -11, 290, -11)
+    q(p, l, -11, l, 253)
+    pt(p, l, 463)
+    q(p, l, 727, 290, 727)
+    close(p)
+    pt(p, 290, 727 - h)
+    q(p, r - w, 727 - h, r - w, 459)
+    pt(p, r - w, 257)
+    q(p, r - w, h - 11, 290, h - 11)
+    q(p, l + w, h - 11, l + w, 257)
+    pt(p, l + w, 459)
+    q(p, l + w, 727 - h, 290, 727 - h)
+    cut(p)
+    dot(p, 290, 358, pick(p, 60, 64))
+}
+
+fn one(p: *Pen) {
+    let stem = pick(p, 92, 131)
+    let h = pick(p, 78, 109)
+    let l = pick(p, 272, 244)
+    let r = l + stem
+    pt(p, 56, 562)
+    pt(p, l + 1, 716)
+    pt(p, r, 716)
+    pt(p, r, h)
+    pt(p, 512, h)
+    pt(p, 512, 0)
+    pt(p, 84, 0)
+    pt(p, 84, h)
+    pt(p, l, h)
+    pt(p, l, pick(p, 609, 572))
+    pt(p, pick(p, 102, 119), pick(p, 494, 472))
+    close(p)
+}
+
+fn two(p: *Pen) {
+    let w = pick(p, 93, 131)
+    let h = pick(p, 81, 112)
+    let t = 727 - h
+    let x = 520 - w
+    pt(p, 39, 577)
+    q(p, 105, 727, 284, 727)
+    turn(p, 520, 727, 520, 522)
+    q(p, 520, pick(p, 412, 419), 410, 307)
+    pt(p, pick(p, 173, 218), h)
+    pt(p, 536, h)
+    pt(p, 536, 0)
+    pt(p, 49, 0)
+    pt(p, 49, h - 28)
+    q(p, 49, h - pick(p, 5, 6), 68, h + 13)
+    pt(p, x - 83, 361)
+    q(p, x, pick(p, 441, 443), x, 518)
+    turn(p, x, t, 279, t)
+    q(p, pick(p, 167, 197), t, 23 + w, pick(p, 533, 517))
+    close(p)
+}
+
+fn three(p: *Pen) {
+    let w = pick(p, 92, 129)
+    let h = pick(p, 79, 109)
+    let t = 727 - h
+    let b = h - 11
+    let upper = pick(p, 411, 427)
+    let lower = pick(p, 334, 322)
+    pt(p, 47, 612)
+    q(p, 124, 727, 287, 727)
+    q(p, 508, 727, 508, 544)
+    q(p, 508, 423, 392, 382)
+    q(p, 532, 351, 532, 203)
+    q(p, 532, -11, 274, -11)
+    q(p, 104, -11, 29, 121)
+    pt(p, 11 + w, pick(p, 168, 183))
+    q(p, pick(p, 159, 188), b, 276, b)
+    q(p, 532 - w, b, 532 - w, 204)
+    q(p, 532 - w, lower, 274, lower)
+    pt(p, 178, lower)
+    pt(p, 193, upper)
+    pt(p, 275, upper)
+    q(p, 508 - w, upper, 508 - w, 534)
+    q(p, 508 - w, t, 282, t)
+    q(p, pick(p, 173, 198), t, 26 + w, pick(p, 562, 545))
+    close(p)
+}
+
+fn four(p: *Pen) {
+    let foot = pick(p, 160, 141)
+    let y = foot + pick(p, 78, 107)
+    let l = pick(p, 338, 311)
+    let r = l + pick(p, 91, 127)
+    pt(p, 32, y - 6)
+    pt(p, pick(p, 291, 270), 716)
+    pt(p, pick(p, 393, 412), 716)
+    pt(p, pick(p, 132, 168), y)
+    pt(p, l, y)
+    pt(p, l, 444)
+    pt(p, r, 461)
+    pt(p, r, y)
+    pt(p, 544, y)
+    pt(p, 544, foot)
+    pt(p, r, foot)
+    pt(p, r, 0)
+    pt(p, l, 0)
+    pt(p, l, foot)
+    pt(p, 32, foot)
+    close(p)
+}
+
+fn five(p: *Pen) {
+    let w = pick(p, 94, 133)
+    let h = pick(p, 81, 111)
+    let x = 529 - w
+    let b = h - 11
+    pt(p, 88, 716)
+    pt(p, 506, 716)
+    pt(p, 491, 716 - h)
+    pt(p, 75 + w, 716 - h)
+    pt(p, 60 + w, pick(p, 434, 427))
+    q(p, pick(p, 208, 236), 477, 308, 477)
+    q(p, 529, 477, 529, 242)
+    q(p, 529, -11, 275, -11)
+    q(p, 113, -11, 36, 118)
+    pt(p, 16 + w, pick(p, 166, 181))
+    q(p, pick(p, 166, 193), b, 276, b)
+    q(p, x, b, x, 239)
+    q(p, x, 477 - h, 285, 477 - h)
+    q(p, 210, 477 - h, pick(p, 152, 181), pick(p, 326, 296))
+    pt(p, 59, pick(p, 343, 323))
+    close(p)
+}
+
+fn six(p: *Pen) {
+    let w = pick(p, 91, 128)
+    let h = pick(p, 78, 107)
+    let l = 52 + w
+    let r = 528 - w
+    let t = 727 - h
+    let b = h - 11
+    pt(p, 490, 651)
+    pt(p, pick(p, 438, 418), pick(p, 588, 567))
+    q(p, pick(p, 392, 375), t, 302, t)
+    q(p, l, t, l, pick(p, 379, 403))
+    q(p, 209, 455, 317, 455)
+    q(p, 528, 455, 528, 230)
+    q(p, 528, -11, 292, -11)
+    q(p, 52, -11, 52, 313)
+    pt(p, 52, 355)
+    q(p, 52, 727, 310, 727)
+    q(p, 427, 727, 490, 651)
+    close(p)
+    pt(p, 292, 455 - h)
+    q(p, l + 3, 455 - h, l + 3, 233)
+    q(p, l + 3, b, 293, b)
+    q(p, r, b, r, 230)
+    q(p, r, 455 - h, 292, 455 - h)
+    cut(p)
+}
+
+fn seven(p: *Pen) {
+    let y = pick(p, 635, 602)
+    let extra = if p.italic { pick(p, 8, 11) } else { 0 }
+    let x = pick(p, 435, 397) - extra
+    pt(p, 42, 716)
+    pt(p, 538, 716)
+    pt(p, 538, y + 37)
+    q(p, 538, y, 522, y - 37)
+    pt(p, pick(p, 259, 278), 0)
+    pt(p, pick(p, 158, 138) - extra, 0)
+    pt(p, x, y)
+    pt(p, pick(p, 124, 156), y)
+    pt(p, pick(p, 124, 156), 528)
+    pt(p, 42, 513)
+    close(p)
+}
+
+fn eight(p: *Pen) {
+    let w = pick(p, 89, 123)
+    let h = pick(p, 77, 103)
+    let t = 727 - h
+    let b = h - 11
+    let y = pick(p, 411, 427)
+    let z = pick(p, 337, 321)
+    pt(p, 290, 727)
+    q(p, 514, 727, 514, 544)
+    q(p, 514, 428, 399, 377)
+    q(p, 536, 338, 536, 196)
+    q(p, 536, -11, 290, -11)
+    q(p, 44, -11, 44, 196)
+    q(p, 44, 338, 181, 377)
+    q(p, 66, 428, 66, 544)
+    q(p, 66, 727, 290, 727)
+    close(p)
+    pt(p, 290, t)
+    q(p, 66 + w, t, 66 + w, 534)
+    q(p, 66 + w, y, 290, y)
+    q(p, 514 - w, y, 514 - w, 534)
+    q(p, 514 - w, t, 290, t)
+    cut(p)
+    pt(p, 290, z)
+    q(p, 46 + w, z, 46 + w, 201)
+    q(p, 46 + w, b, 290, b)
+    q(p, 534 - w, b, 534 - w, 201)
+    q(p, 534 - w, z, 290, z)
+    cut(p)
+}
+
+pub fn digit(p: *Pen, c: u8) -> i64 {
+    if c == '0' { zero(p) }
+    else if c == '1' { one(p) }
+    else if c == '2' { two(p) }
+    else if c == '3' { three(p) }
+    else if c == '4' { four(p) }
+    else if c == '5' { five(p) }
+    else if c == '6' || c == '9' {
+        let first = p.points.len
+        six(p)
+        if c == '9' {
+            for i in first..p.points.len {
+                let point = p.points.data + i
+                point.x = CELL - point.x
+                point.y = 716 - point.y
+            }
+        }
+    } else if c == '7' { seven(p) }
+    else if c == '8' { eight(p) }
+    else { fatal("unknown digit") }
+    CELL
+}

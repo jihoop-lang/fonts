@@ -1,0 +1,194 @@
+// Standalone old letters in the Hangul Compatibility Jamo block.
+import std.io { fatal }
+import "glyphs.jhp" { Font, wide, map }
+import "consonants.jhp" { consonant }
+import "hangul.jhp" { stem }
+import "draw.jhp" { Pen, pt, q, close, cut, box, poly, oval, ring, pick }
+
+// Round the outside apex of ㅿ and keep the inside point sharp.
+// Its thinner sides leave room for the opening in ㅨ and ㆃ.
+fn pansios(p: *Pen, l: i64, r: i64) {
+    let small = r - l < 500
+    let b = 67
+    let t = 694
+    let m = (l + r) / 2
+    let half = m - l
+    if half <= 0 { fatal("inverted pansios") }
+    let d = if small { 76 } else { 43 }
+    let w = if small { pick(p, 76, 99) } else { pick(p, 89, 123) }
+    let h = pick(p, 73, 99)
+    let height = t + d - b
+    let a = 2 * d * half / height
+    let inset = w + h * half / height
+    pt(p, l + 40, b)
+    q(p, l, b, l + 39 * half / height, b + 39)
+    pt(p, m - a, t - d)
+    q(p, m, t + d, m + a, t - d)
+    pt(p, r, b)
+    close(p)
+    pt(p, l + inset, b + h)
+    pt(p, m, t + d - height * w / half)
+    pt(p, r - inset, b + h)
+    cut(p)
+}
+
+// ㆁ carries a vertical tick, ㆆ a separate horizontal bar.
+fn marked_ieung(p: *Pen, l: i64, r: i64, vertical: bool) {
+    let small = r - l < 500
+    let x = (l + r) / 2
+    let w = if small { pick(p, 79, 105) } else { pick(p, 84, 118) }
+    let h = pick(p, 74, 102)
+    let t = if small { 690 } else { 728 }
+    let b = if small { 65 } else { 37 }
+    if vertical {
+        let y = t - 154
+        box(p, x - w / 2, y - h / 2, x + w / 2, t)
+        ring(p, l, b, r, y, w, h)
+    } else {
+        let dx = if small { 11 } else { 37 }
+        box(p, l, t - h, r, t)
+        ring(p, l + dx, b, r - dx, t - h - 88, w, h)
+    }
+}
+
+// Retain a clear counter as the strokes of a ㅁ or ㅂ draw closer.
+// Start with a wider bowl, then fit its stems to the space in a cluster.
+fn piece(p: *Pen, k: str, l: i64, r: i64, triple: bool) {
+    if k == "ㅿ" { pansios(p, l, r); return }
+    if k == "ㆁ" || k == "ㆆ" { marked_ieung(p, l, r, k == "ㆁ"); return }
+    let b = if triple { 90 } else if k == "ㅇ" { 82 } else { 67 }
+    let t = if triple { 648 } else if k == "ㅇ" { 656 } else { 671 }
+    let width = if k == "ㅂ" || k == "ㅁ" { 342 } else if triple { 291 } else { 330 }
+    if r - l >= width {
+        consonant(p, k, l, b, r, t, false)
+        return
+    }
+    let first = p.points.len
+    consonant(p, k, 0, b, width, t, false)
+    for i in first..p.points.len {
+        let v = p.points.data + i
+        v.x = l + v.x * (r - l) / width
+    }
+}
+
+fn pair(f: *Font, cp: i64, first: str, last: str) {
+    let broad = last == "ㅅ" || last == "ㅿ" || last == "ㅈ" || last == "ㆆ"
+    let gap = if first == "ㅅ" || broad { 62 } else { 74 }
+    let x = if first == "ㅅ" { 515 } else if broad { 477 } else { 500 }
+    let inset = if first == "ㅎ" { 103 }
+                else if broad || first == "ㅅ" || first == "ㅇ" { 132 } else { 150 }
+    piece(f.p, first, inset, x - gap / 2, false)
+    piece(f.p, last, x + gap / 2, 1000 - inset, false)
+    wide(f, cp);
+}
+
+fn triple(f: *Font, cp: i64, first: str, middle: str, last: str) {
+    piece(f.p, first, 68, 314, true)
+    let d = if middle == "ㅅ" { 8 } else { 0 }
+    piece(f.p, middle, 375 - d, 625 + d, true)
+    piece(f.p, last, if last == "ㅅ" { 676 } else { 684 }, 932, true)
+    wide(f, cp);
+}
+
+// The light labials place a smaller ㅇ below the main consonant.
+fn light_labial(f: *Font, cp: i64, k: str) {
+    let half = if k == "ㅃ" { 356 } else if k == "ㅍ" { 293 } else { 258 }
+    consonant(f.p, k, 500 - half, 350, 500 + half, 755, false)
+    consonant(f.p, "ㅇ", 323, -36, 677, 266, false)
+    wide(f, cp);
+}
+
+type Upright = Single | Double | Plain
+
+// The double ticks of ㅠ sit to the left of both arms of ㅕ and ㅖ.
+fn compound(p: *Pen, down: bool, kind: Upright) {
+    let plain = kind == Plain
+    let dual = kind == Double
+    let x = if plain { 811 } else if down { if dual { 648 } else { 844 } }
+            else if dual { 602 } else { 727 }
+    let w = if dual { pick(p, 76, 105) } else { pick(p, 84, 118) }
+    let h = if dual { pick(p, 69, 96) } else { pick(p, 74, 103) }
+    stem(p, x, if dual { -58 } else { -85 }, 804, w)
+    if dual { stem(p, x + (if down { 214 } else { 262 }), -85, 804, w) }
+    if !plain {
+        let l = if down { if dual { 474 } else { 544 } } else { x }
+        let r = if down { x } else if dual { x + 262 } else { x + 213 }
+        let d = if down || dual { 0 } else { 12 }
+        for y in (if down { [109, 295] } else { [263, 497] }) {
+            let b = y - h / 2
+            poly(p, [[l,b],[r-d,b],[r,b+h],[l,b+h]])
+        }
+    }
+    let r = if plain { 685 } else if down { if dual { 546 } else { 670 } }
+            else if dual { pick(p, 493, 478) } else { pick(p, 616, 603) }
+    let y = if !down { 190 } else if plain { 396 } else { 430 }
+    let m = (60 + r) / 2
+    pt(p, 70, y + h)
+    q(p, m, y + h, r - 9, y + h + 28)
+    pt(p, r, y + 28)
+    q(p, m, y, 60, y)
+    close(p)
+    let width = if dual { pick(p, 73, 98) } else { pick(p, 78, 107) }
+    let center = if !down || plain { m } else if dual { 253 } else { 302 }
+    let spread = if plain { 116 } else if dual { 87 } else { 104 }
+    let b = if down { 108 } else { y + h / 2 }
+    let t = if down { y + h / 2 } else { 572 }
+    for a in [center - spread, center + spread] {
+        box(p, a - width / 2, b, a - width / 2 + width, t)
+    }
+}
+
+pub fn old_jamo(f: *Font) {
+    let p = f.p
+    map(f, 0x3164, f.ids[0x3000])
+    pair(f, 0x3165, "ㄴ", "ㄴ")
+    pair(f, 0x3166, "ㄴ", "ㄷ")
+    pair(f, 0x3167, "ㄴ", "ㅅ")
+    pair(f, 0x3168, "ㄴ", "ㅿ")
+    triple(f, 0x3169, "ㄹ", "ㄱ", "ㅅ")
+    pair(f, 0x316a, "ㄹ", "ㄷ")
+    triple(f, 0x316b, "ㄹ", "ㅂ", "ㅅ")
+    pair(f, 0x316c, "ㄹ", "ㅿ")
+    pair(f, 0x316d, "ㄹ", "ㆆ")
+    pair(f, 0x316e, "ㅁ", "ㅂ")
+    pair(f, 0x316f, "ㅁ", "ㅅ")
+    pair(f, 0x3170, "ㅁ", "ㅿ")
+    light_labial(f, 0x3171, "ㅁ")
+    pair(f, 0x3172, "ㅂ", "ㄱ")
+    pair(f, 0x3173, "ㅂ", "ㄷ")
+    triple(f, 0x3174, "ㅂ", "ㅅ", "ㄱ")
+    triple(f, 0x3175, "ㅂ", "ㅅ", "ㄷ")
+    pair(f, 0x3176, "ㅂ", "ㅈ")
+    pair(f, 0x3177, "ㅂ", "ㅌ")
+    light_labial(f, 0x3178, "ㅂ")
+    light_labial(f, 0x3179, "ㅃ")
+    pair(f, 0x317a, "ㅅ", "ㄱ")
+    pair(f, 0x317b, "ㅅ", "ㄴ")
+    pair(f, 0x317c, "ㅅ", "ㄷ")
+    pair(f, 0x317d, "ㅅ", "ㅂ")
+    pair(f, 0x317e, "ㅅ", "ㅈ")
+    pansios(p, 170, 830)
+    wide(f, 0x317f);
+    pair(f, 0x3180, "ㅇ", "ㅇ")
+    marked_ieung(p, 202, 798, true)
+    wide(f, 0x3181);
+    pair(f, 0x3182, "ㆁ", "ㅅ")
+    pair(f, 0x3183, "ㆁ", "ㅿ")
+    light_labial(f, 0x3184, "ㅍ")
+    pair(f, 0x3185, "ㅎ", "ㅎ")
+    marked_ieung(p, 171, 829, false)
+    wide(f, 0x3186);
+    // ㆇ ㆈ ㆉ have a ㅛ base, ㆊ ㆋ ㆌ have a ㅠ base.
+    for i, kind in [Single, Double, Plain, Single, Double, Plain] {
+        compound(p, i >= 3, kind)
+        wide(f, 0x3187 + i);
+    }
+    // The araea dot moves left of ㅣ in ㆎ.
+    for i, x in [500, 312] {
+        let d = pick(p, 80, 97)
+        oval(p, x - d, 362 - d, x + d, 362 + d)
+        close(p)
+        if i == 1 { stem(p, 682, -85, 804, pick(p, 84, 118)) }
+        wide(f, 0x318d + i);
+    }
+}

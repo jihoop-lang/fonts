@@ -1,0 +1,8 @@
+import std.ci { Context, check, test, build }
+
+// Compare the saved family with the drawings before refreshing the files.
+pub fn ci(ctx: *Context) {
+    check(ctx)
+    test(ctx, "-O0")
+    build(ctx)
+}

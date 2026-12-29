@@ -1,0 +1,20 @@
+import std.arena { arena, release }
+import std.io { put }
+import std.file { write_new_mode }
+import "gori.jhp" { generate }
+import "style.jhp" { Style }
+
+fn main(argc: i64, argv: **u8) -> i64 {
+    if argc != 2 {
+        put(2, "Usage: fonts NEW-FILE.ttf\n")
+        return 2
+    }
+    let a = arena()
+    defer release(a)
+    let data = generate(a, zeroed(Style))
+    if !write_new_mode(argv[1], data.data, data.len, 0o644) {
+        put(2, "Cannot create font. Choose a new path in an existing directory.\n")
+        return 1
+    }
+    0
+}

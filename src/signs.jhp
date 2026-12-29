@@ -1,0 +1,266 @@
+// The small figures, ordinals and enclosed letters borrow their outlines
+// from the text faces. Their sizes and spacing depend on the available cell.
+import "draw.jhp" { Pen, pt, q, turn, close, cut, box, poly, ring, shift, mirror, slant, pick, width }
+import "glyphs.jhp" { Font, store, map }
+import "style.jhp" { CELL }
+import "digits.jhp" { digit }
+import "upper.jhp" { upper }
+import "lower.jhp" { lower }
+import "symbols.jhp" { punctuation }
+
+fn fit(p: *Pen, first: i64, advance: i64, x: i64, y: i64, sx: i64, sy: i64) {
+    for i in first..p.points.len {
+        let v = p.points.data + i
+        v.x = x + (v.x - advance / 2) * sx / 100
+        v.y = y + v.y * sy / 100
+    }
+}
+
+fn save(f: *Font, code: i64, advance: i64) {
+    if f.p.italic { slant(f.p) }
+    store(f, code, advance);
+}
+
+fn pound(p: *Pen) {
+    let w = pick(p, 92, 130)
+    let h = pick(p, 80, 111)
+    let l = pick(p, 135, 114)
+    let x = l + w
+    let b = 356 - h / 2
+    let t = b + h
+    pt(p, 43, 0)
+    pt(p, 43, h - 12)
+    q(p, l, h + 31, l, 237)
+    pt(p, l, b)
+    pt(p, 39, b)
+    pt(p, 39, t)
+    pt(p, l, t)
+    pt(p, l, 505)
+    turn(p, l, 727, 338, 727)
+    q(p, 480, 727, 534, 600)
+    pt(p, 548 - w, 600 - h / 2)
+    q(p, pick(p, 420, 388), 727 - h, 336, 727 - h)
+    turn(p, x, 727 - h, x, 500)
+    pt(p, x, t)
+    pt(p, 425, t)
+    pt(p, 410, b)
+    pt(p, x, b)
+    pt(p, x, 244)
+    q(p, x, h + 53, x - 59, h)
+    pt(p, 543, h)
+    pt(p, 528, 0)
+    close(p)
+}
+
+fn money(f: *Font) {
+    let p = f.p
+    let d = pick(p, 33, 45)
+    let cent = lower(p, 'c')
+    let x = cent / 2 + 19
+    shift(p, 0, 87)
+    box(p, x - d, 606, x + d, 755)
+    box(p, x - d, -42, x + d, 108)
+    save(f, 0xa2, cent)
+    pound(p)
+    save(f, 0xa3, CELL)
+    let yen = upper(p, 'Y')
+    for y in [126, 282] { box(p, 66, y - d, yen - 66, y + d) }
+    save(f, 0xa5, yen)
+    let euro = upper(p, 'C')
+    fit(p, 0, euro, euro / 2 + 30, 0, 88, 100)
+    for y in [280, 436] {
+        let r = euro - 186 + (y - 280) / 6
+        poly(p, [[26,y+d],[r,y+d],[r-12,y-d],[26,y-d]])
+    }
+    save(f, 0x20ac, euro)
+
+    let m = width(p, 312, 290)
+    let w = pick(p, 75, 102)
+    ring(p, m - 210, 148, m + 210, 568, w, w)
+    for dx in [-1, 1] {
+        for dy in [-1, 1] {
+            let u = pick(p, 27, 36)
+            let a = 127 - u
+            let b = 127 + u
+            let l = 226 - u
+            let r = 226 + u
+            poly(p, [[m+a*dx,358+b*dy],[m+b*dx,358+a*dy],[m+r*dx,358+l*dy],[m+l*dx,358+r*dy]])
+        }
+    }
+    store(f, 0xa4, 2 * m);
+}
+
+// The middle of the section sign follows the sloped spine of S.
+fn section(p: *Pen) {
+    let w = pick(p, 86, 119)
+    let h = pick(p, 77, 105)
+    let l = 59
+    let r = CELL - l
+    let x = l + w
+    let u = r - w
+    let top = pick(p, 382, 365)
+    let bend = 501 + (235 - x) * 2 / 5
+    pt(p, r - 13, 655)
+    pt(p, r - w, 655 - h / 2 - 13)
+    q(p, top, 756 - h, 292, 756 - h)
+    q(p, x + 17, 756 - h, x + 17, 587)
+    q(p, x + 17, bend, 252, 501)
+    pt(p, 366, 455)
+    q(p, r, 393, r, 287)
+    q(p, r, 200, r - 87, 146)
+    q(p, r - 17, 94, r - 17, 21)
+    q(p, r - 17, -148, 290, -148)
+    q(p, 129, -148, l + 13, -47)
+    pt(p, x, -47 + h / 2 + 13)
+    q(p, CELL - top, h - 148, 288, h - 148)
+    q(p, u - 17, h - 148, u - 17, 21)
+    q(p, u - 17, 608 - bend, 328, 107)
+    pt(p, 214, 153)
+    q(p, l, 215, l, 321)
+    q(p, l, 408, l + 87, 462)
+    q(p, l + 17, 514, l + 17, 587)
+    q(p, l + 17, 756, 290, 756)
+    q(p, 451, 756, r - 13, 655)
+    close(p)
+    let y = pick(p, 412, 386)
+    let j = y - (283 - x) * 2 / 5
+    let k = j - (u - 339) * 2 / 5
+    pt(p, x + 56, y)
+    pt(p, 339, j)
+    q(p, u, k, u, 284)
+    q(p, u, 232, u - 56, 608 - y)
+    pt(p, 241, 608 - j)
+    q(p, x, 608 - k, x, 324)
+    q(p, x, 376, x + 56, y)
+    cut(p)
+}
+
+fn pilcrow(p: *Pen) {
+    let w = pick(p, 82, 110)
+    let h = pick(p, 76, 101)
+    let l = pick(p, 223, 196)
+    let r = 492
+    pt(p, 548, 716)
+    pt(p, 534, 716 - h)
+    pt(p, r, 716 - h)
+    pt(p, r, -111)
+    pt(p, r - w, -111)
+    pt(p, r - w, 716 - h)
+    pt(p, l + w, 716 - h)
+    pt(p, l + w, -111)
+    pt(p, l, -111)
+    pt(p, l, 246)
+    turn(p, 35, 251, 35, 477)
+    turn(p, 35, 716, 278, 716)
+    close(p)
+}
+
+fn marks(f: *Font) {
+    let p = f.p
+    let d = pick(p, 38, 51)
+    for c in ['!', '?'] {
+        let advance = punctuation(p, c)
+        for i in 0..p.points.len {
+            let v = p.points.data + i
+            v.x = advance - v.x
+            v.y = 540 - v.y
+        }
+        save(f, if c == '!' { 0xa1 } else { 0xbf }, advance)
+    }
+    let m = width(p, 150, 290)
+    box(p, m - d, -158, m + d, 222)
+    box(p, m - d, 386, m + d, 766)
+    store(f, 0xa6, 2 * m);
+    section(p)
+    save(f, 0xa7, CELL)
+    pilcrow(p)
+    save(f, 0xb6, CELL)
+    for cp in [0xab, 0xbb] {
+        let a = width(p, 536, CELL)
+        let w = pick(p, 91, 119)
+        for x in [a / 2 - 211, a / 2 + 2] {
+            poly(p, [[x,310],[x+132,495],[x+132+w,495],[x+w-6,284],
+                     [x+132+w,73],[x+132,73],[x,258]])
+        }
+        if cp == 0xbb { mirror(p, a) }
+        store(f, cp, a);
+    }
+    poly(p, [[53,304+d],[527,304+d],[527,79],[527-2*d,79],[527-2*d,304-d],[53,304-d]])
+    store(f, 0xac, CELL);
+    map(f, 0xad, f.ids[45])
+}
+
+fn trademarks(f: *Font) {
+    let p = f.p
+    let m = width(p, 414, 290)
+    let side = width(p, 45, 24)
+    let edge = width(p, -11, 65)
+    let w = width(p, pick(p, 64, 81), pick(p, 51, 67))
+    for c in ['C', 'R'] {
+        let advance = upper(p, c)
+        fit(p, 0, advance, m - 5, width(p, 152, 190), width(p, 63, 53), width(p, 58, 47))
+        ring(p, side, edge, 2 * m - side, 716 - edge, w, w)
+        store(f, if c == 'C' { 0xa9 } else { 0xae }, 2 * m);
+    }
+    let a = width(p, 815, CELL)
+    let x = width(p, 184, 130)
+    let h = width(p, pick(p, 54, 73), pick(p, 46, 62))
+    let sy = width(p, 52, 46)
+    let y = 716 - 716 * sy / 100
+    let l = width(p, 33, 24)
+    box(p, l, 716 - h, 2 * x - l, 716)
+    box(p, x - h / 2, y, x + h / 2, 716)
+    let first = p.points.len
+    let advance = upper(p, 'M')
+    fit(p, first, advance, width(p, 582, 417), y, width(p, 57, 56), sy)
+    store(f, 0x2122, a);
+}
+
+// The regular stem would be under 40 units wide in a single-cell fraction.
+// Use the stronger drawing for the tiny figures in both weights of Mono.
+fn fraction_digit(p: *Pen, c: u8, x: i64, y: i64, sx: i64, sy: i64) {
+    let first = p.points.len
+    let bold = p.bold
+    if p.mono { p.bold = true }
+    let advance = digit(p, c)
+    p.bold = bold
+    fit(p, first, advance, x, y, sx, sy)
+}
+
+fn small(f: *Font) {
+    let p = f.p
+    let m = width(p, 205, 290)
+    for c in ['a', 'o'] {
+        let advance = lower(p, c)
+        fit(p, 0, advance, m, 367, 66, 65)
+        box(p, m - 153, 233, m + 153, 233 + pick(p, 58, 78))
+        save(f, if c == 'a' { 0xaa } else { 0xba }, 2 * m)
+    }
+    for c in ['1', '2', '3'] {
+        let advance = digit(p, c)
+        fit(p, 0, advance, m, 327, 62, 60)
+        save(f, if c == '1' { 0xb9 } else if c == '2' { 0xb2 } else { 0xb3 }, 2 * m)
+    }
+    let a = width(p, 822, CELL)
+    let x = width(p, 186, 137)
+    let sx = width(p, 60, pick(p, 42, 47))
+    let sy = width(p, 54, pick(p, 44, 48))
+    let b = 716 - 716 * sy / 100
+    let l = width(p, 128, 88)
+    let w = width(p, pick(p, 76, 95), pick(p, 64, 82))
+    for cp in 0xbc..0xbf {
+        if cp == 0xbe { fraction_digit(p, '3', x + 5, b, sx, sy) }
+        else { fraction_digit(p, '1', x - 11, b, sx, sy) }
+        if cp == 0xbd { fraction_digit(p, '2', a - x, 0, sx, sy) }
+        else { fraction_digit(p, '4', a - x - width(p, 29, 13), 0, sx, sy) }
+        poly(p, [[l,0],[l+w,0],[a-l,716],[a-l-w,716]])
+        save(f, cp, a)
+    }
+}
+
+pub fn signs(f: *Font) {
+    money(f)
+    marks(f)
+    trademarks(f)
+    small(f)
+}

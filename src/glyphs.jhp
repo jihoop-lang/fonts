@@ -1,0 +1,146 @@
+// Encode the drawn outlines once. A syllable refers directly to two or
+// three optical variants already drawn in their positions inside the em.
+import std.arena { Arena, Buffer, alloc_one, alloc_array, buffer, push }
+import std.vec
+import std.io { fatal }
+import "draw.jhp" { Pen, pen, reset }
+import "style.jhp" { Style, CELL }
+
+pub struct Glyph {
+    left: i64, bottom: i64, right: i64, top: i64
+    width: i64, points: i64, contours: i64, parts: i64
+    base: u8
+}
+
+pub struct Font {
+    mem: *Arena, p: *Pen, glyphs: *vec.Vec(Glyph)
+    glyf: *Buffer, loca: *Buffer, hmtx: *Buffer, gsub: *Buffer
+    ids: *i64
+}
+
+pub fn font(a: *Arena, style: Style) -> *Font {
+    let f = alloc_one(Font, a)
+    f.mem = a
+    f.p = pen(a)
+    f.p.mono = style.mono
+    f.p.bold = style.bold
+    f.p.italic = style.italic
+    f.glyphs = vec.new(Glyph, a)
+    f.glyf = buffer(a)
+    f.loca = buffer(a)
+    f.hmtx = buffer(a)
+    f.ids = alloc_array(i64, a, 65536)
+    f
+}
+
+// A broader Korean body balances the sidebearings of adjacent Latin
+// letters. Its vertical strokes now also match the weight of Latin stems.
+pub fn wide(f: *Font, cp: i64) -> i64 {
+    if !f.p.mono { return store(f, cp, 1000) }
+    for i in 0..f.p.points.len {
+        let v = f.p.points.data + i
+        v.x = CELL + (v.x - 500) * 109 / 100
+    }
+    store(f, cp, 2 * CELL)
+}
+
+pub fn word(b: *Buffer, v: i64) {
+    push(b, v >> 8)
+    push(b, v)
+}
+
+pub fn long(b: *Buffer, v: i64) {
+    word(b, v >> 16)
+    word(b, v)
+}
+
+pub fn words(b: *Buffer, values: []i64) {
+    for v in values { word(b, v) }
+}
+
+fn bounds(g: *Glyph, x: i64, y: i64) {
+    if x < g.left { g.left = x }
+    if y < g.bottom { g.bottom = y }
+    if x > g.right { g.right = x }
+    if y > g.top { g.top = y }
+}
+
+pub fn map(f: *Font, cp: i64, id: i64) {
+    if cp < 0 || cp >= 65535 || id <= 0 || id >= f.glyphs.len || f.ids[cp] != 0 {
+        fatal("invalid or duplicate character map entry")
+    }
+    f.ids[cp] = id
+}
+
+fn record(f: *Font, g: Glyph, cp: i64) -> i64 {
+    let id = f.glyphs.len
+    if id >= 65535 { fatal("too many glyphs") }
+    vec.push(f.glyphs, g)
+    if cp >= 0 { map(f, cp, id) }
+    long(f.loca, f.glyf.len)
+    words(f.hmtx, [g.width, g.left])
+    if g.points > 0 {
+        word(f.glyf, if g.parts == 0 { g.contours } else { -1 })
+        words(f.glyf, [g.left, g.bottom, g.right, g.top])
+    }
+    id
+}
+
+// Use full signed deltas for the few hundred source drawings. The much
+// larger syllable repertoire only needs component references.
+pub fn store(f: *Font, cp: i64, width: i64) -> i64 {
+    let p = f.p
+    let n = p.points.len
+    if p.start != n || n > 65535 { fatal("unfinished or oversized drawing") }
+    var g = zeroed(Glyph)
+    g.width = width
+    if cp >= 33 && cp <= 126 { g.base = cp as u8 }
+    if n == 0 { return record(f, g, cp) }
+    let v = p.points.data
+    g.left = v[0].x
+    g.right = v[0].x
+    g.bottom = v[0].y
+    g.top = v[0].y
+    g.points = n
+    g.contours = p.ends.len
+    for i in 1..n { bounds(&g, v[i].x, v[i].y) }
+    let id = record(f, g, cp)
+    let b = f.glyf
+    for end in vec.view(p.ends) { word(b, end) }
+    word(b, 0) // no instructions
+    for i in 0..n {
+        let overlap = if i == 0 && g.contours > 1 { 0x40 } else { 0 }
+        push(b, overlap | (v[i].on as i64))
+    }
+    var x = 0
+    for i in 0..n { word(b, v[i].x - x); x = v[i].x }
+    var y = 0
+    for i in 0..n { word(b, v[i].y - y); y = v[i].y }
+    if b.len % 2 != 0 { push(b, 0) }
+    reset(p)
+    id
+}
+
+pub fn syllable(f: *Font, cp: i64, ids: []i64) {
+    var g = zeroed(Glyph)
+    for id in ids {
+        if id <= 0 || id >= f.glyphs.len { fatal("missing jamo") }
+        let part = f.glyphs.data[id]
+        if part.parts != 0 || part.points == 0 { fatal("expected a simple jamo") }
+        if g.parts == 0 { g = part }
+        else {
+            bounds(&g, part.left, part.bottom)
+            bounds(&g, part.right, part.top)
+            g.points += part.points
+            g.contours += part.contours
+        }
+        g.parts += 1
+    }
+    record(f, g, cp);
+    for i, id in ids {
+        // Vowel bars can meet an adjoining bowl. Mark the compound as
+        // overlapping on its first component. All placements are pre-drawn.
+        let flags = if i + 1 < ids.len { 0x22 } else { 2 }
+        words(f.glyf, [if i == 0 { flags | 0x400 } else { flags }, id, 0])
+    }
+}

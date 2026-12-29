@@ -1,0 +1,58 @@
+import std.arena { Arena, Buffer }
+import "style.jhp" { Style, CELL }
+import "glyphs.jhp" { Font, font, store }
+import "draw.jhp" { corner, close, cut, poly, slant, pick }
+import "lower.jhp" { lower }
+import "upper.jhp" { upper }
+import "digits.jhp" { digit }
+import "symbols.jhp" { punctuation, extras }
+import "operators.jhp" { operators }
+import "accents.jhp" { accents }
+import "latin.jhp" { latin }
+import "quotes.jhp" { quotes }
+import "signs.jhp" { signs }
+import "hangul.jhp" { add_hangul }
+import "old_jamo.jhp" { old_jamo }
+import "truetype.jhp" { encode }
+
+fn missing(f: *Font) {
+    let p = f.p
+    let w = pick(p, 56, 78)
+    corner(p, 55, -24, 525, 740, 44)
+    close(p)
+    corner(p, 55 + w, w - 24, 525 - w, 740 - w, 9)
+    cut(p)
+    poly(p, [[75,20],[75+w,20],[505,696],[505-w,696]])
+    store(f, -1, CELL);
+}
+
+pub fn draw(a: *Arena, style: Style) -> *Font {
+    let f = font(a, style)
+    missing(f)
+    for code in 32..127 {
+        let c = code as u8
+        let letter = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')
+        let number = c >= '0' && c <= '9'
+        let width = if c >= 'A' && c <= 'Z' { upper(f.p, c) }
+                    else if c >= 'a' && c <= 'z' { lower(f.p, c) }
+                    else if number { digit(f.p, c) }
+                    else { punctuation(f.p, c) }
+        // Operators and delimiters retain the same alignment across styles.
+        if style.italic && (letter || number || c == '?' || c == '!' ||
+                c == '&' || c == '$' || c == '@' || c == '#') { slant(f.p) }
+        store(f, code, width);
+    }
+    extras(f)
+    signs(f)
+    accents(f)
+    latin(f)
+    quotes(f)
+    old_jamo(f)
+    if style.mono { f.gsub = operators(f) }
+    add_hangul(f)
+    f
+}
+
+pub fn generate(a: *Arena, style: Style) -> *Buffer {
+    encode(draw(a, style), style)
+}

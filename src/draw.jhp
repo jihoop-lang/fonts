@@ -1,0 +1,202 @@
+// Coordinates are in thousandths of an em, positive up from the baseline.
+import std.arena { Arena, alloc_one }
+import std.vec { Vec, new, push, clear }
+import std.io { fatal }
+import "style.jhp" { CELL }
+
+pub struct Point { x: i64, y: i64, on: bool }
+pub struct Pen {
+    points: *Vec(Point), ends: *Vec(i64), start: i64
+    mono: bool, bold: bool, italic: bool
+}
+
+// Values are optical decisions in the drawing, including the spacing
+// between strokes. Neither family is a scaled drawing of the other.
+pub fn pick(p: *Pen, regular: i64, bold: i64) = if p.bold { bold } else { regular }
+pub fn width(p: *Pen, proportional: i64, fixed: i64) = if p.mono { fixed } else { proportional }
+
+pub fn pen(a: *Arena) -> *Pen {
+    let p = alloc_one(Pen, a)
+    p.points = new(Point, a)
+    p.ends = new(i64, a)
+    p
+}
+
+pub fn reset(p: *Pen) {
+    clear(p.points)
+    clear(p.ends)
+    p.start = 0
+}
+
+pub fn pt(p: *Pen, x: i64, y: i64) {
+    push(p.points, Point { x, y, on: true })
+}
+
+pub fn q(p: *Pen, cx: i64, cy: i64, x: i64, y: i64) {
+    push(p.points, Point { x: cx, y: cy, on: false })
+    pt(p, x, y)
+}
+
+// A full shoulder between two straight strokes, tangent to both.
+// The corner (cx, cy) controls the two tangents.
+pub fn turn(p: *Pen, cx: i64, cy: i64, x: i64, y: i64) {
+    let last = p.points.data[p.points.len - 1]
+    let ax = cx + (last.x - cx) * 46 / 100
+    let ay = cy + (last.y - cy) * 46 / 100
+    let bx = cx + (x - cx) * 46 / 100
+    let by = cy + (y - cy) * 46 / 100
+    q(p, ax, ay, (ax + bx) / 2, (ay + by) / 2)
+    q(p, bx, by, x, y)
+}
+
+fn reverse(p: *Pen, first: i64, last: i64) {
+    var i = first + 1
+    var j = last
+    while i < j {
+        let swap = p.points.data[i]
+        p.points.data[i] = p.points.data[j]
+        p.points.data[j] = swap
+        i += 1
+        j -= 1
+    }
+}
+
+pub fn mirror(p: *Pen, advance: i64) {
+    for i in 0..p.points.len {
+        let v = p.points.data + i
+        v.x = advance - v.x
+    }
+    var start = 0
+    for i in 0..p.ends.len {
+        let end = p.ends.data[i]
+        reverse(p, start, end)
+        start = end + 1
+    }
+}
+
+pub fn shift(p: *Pen, dx: i64, dy: i64) {
+    for i in 0..p.points.len {
+        let v = p.points.data + i
+        v.x += dx
+        v.y += dy
+    }
+}
+
+// Slant the Latin drawings by nine degrees about the writing line.
+// Allow small optical shifts, then fit just the overhanging letters.
+// Large shifts would make AV and VA alternate between tight and loose.
+pub fn slant(p: *Pen) {
+    let half = CELL / 2
+    var left = half
+    var right = half
+    for i in 0..p.points.len {
+        let v = p.points.data + i
+        v.x += (v.y - 300) * 16 / 100
+        if v.x < left { left = v.x }
+        if v.x > right { right = v.x }
+    }
+    if left >= 10 && right <= CELL - 10 { return }
+    var dx = half - (left + right) / 2
+    if dx > 10 { dx = 10 }
+    if dx < -10 { dx = -10 }
+    var span = half - 10
+    if half - left - dx > span { span = half - left - dx }
+    if right + dx - half > span { span = right + dx - half }
+    if span <= 0 { fatal("empty italic drawing") }
+    for i in 0..p.points.len {
+        let v = p.points.data + i
+        v.x = half + (v.x + dx - half) * (half - 10) / span
+    }
+}
+
+// Permit drawing either way around the outline. Ink runs clockwise, counters
+// run counterclockwise, including curves whose last anchor is implicit.
+fn finish(p: *Pen, counter: bool) {
+    let v = p.points.data
+    let first = p.start
+    var last = p.points.len - 1
+    if last <= first { fatal("empty contour") }
+    if v[last].on && v[last].x == v[first].x && v[last].y == v[first].y {
+        last -= 1
+        p.points.len -= 1
+    }
+    var twice = 0
+    var prev = v[last]
+    for i in first..p.points.len {
+        let cur = v[i]
+        twice += prev.x * cur.y - cur.x * prev.y
+        prev = cur
+    }
+    if twice == 0 { fatal("degenerate contour") }
+    if (twice > 0) != counter { reverse(p, first, last) }
+    push(p.ends, last)
+    p.start = p.points.len
+}
+
+pub fn close(p: *Pen) { finish(p, false) }
+pub fn cut(p: *Pen) { finish(p, true) }
+
+pub fn poly(p: *Pen, pts: [][2]i64) {
+    for a in pts { pt(p, a[0], a[1]) }
+    close(p)
+}
+
+pub fn box(p: *Pen, l: i64, b: i64, r: i64, t: i64) {
+    if l >= r || b >= t { fatal("inverted stroke") }
+    pt(p, l, b)
+    pt(p, l, t)
+    pt(p, r, t)
+    pt(p, r, b)
+    close(p)
+}
+
+pub fn corner(p: *Pen, l: i64, b: i64, r: i64, t: i64, a: i64) {
+    pt(p, l + a, t)
+    pt(p, r - a, t)
+    q(p, r, t, r, t - a)
+    pt(p, r, b + a)
+    q(p, r, b, r - a, b)
+    pt(p, l + a, b)
+    q(p, l, b, l, b + a)
+    pt(p, l, t - a)
+    q(p, l, t, l + a, t)
+}
+
+// Half a turn on either side of an extremum. At the diagonal the
+// controls are collinear, so the two quadratics meet without a kink.
+pub fn oval(p: *Pen, l: i64, b: i64, r: i64, t: i64) {
+    let x = (l + r) / 2
+    let y = (b + t) / 2
+    let u = (r - l) * 268 / 1000
+    let v = (t - b) * 268 / 1000
+    let a = (r - l) * 384 / 1000
+    let d = (t - b) * 384 / 1000
+    pt(p, x, t)
+    q(p, x + u, t, x + a, y + d)
+    q(p, r, y + v, r, y)
+    q(p, r, y - v, x + a, y - d)
+    q(p, x + u, b, x, b)
+    q(p, x - u, b, x - a, y - d)
+    q(p, l, y - v, l, y)
+    q(p, l, y + v, x - a, y + d)
+    q(p, x - u, t, x, t)
+}
+
+pub fn ring(p: *Pen, l: i64, b: i64, r: i64, t: i64, w: i64, h: i64) {
+    if r - l <= 2 * w || t - b <= 2 * h { fatal("closed counter") }
+    oval(p, l, b, r, t)
+    close(p)
+    oval(p, l + w, b + h, r - w, t - h)
+    cut(p)
+}
+
+pub fn dot(p: *Pen, x: i64, y: i64, size: i64) {
+    let a = size / 3
+    pt(p, x + size, y + size)
+    pt(p, x + size, y - a)
+    q(p, x + size, y - size, x, y - size)
+    pt(p, x - size, y - size)
+    pt(p, x - size, y + a)
+    q(p, x - size, y + size, x, y + size)
+    close(p)
+}

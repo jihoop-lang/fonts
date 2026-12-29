@@ -1,0 +1,256 @@
+// The sfnt tables for one unhinted TrueType face. All offsets are measured
+// on the final byte streams. No system fonts or clocks enter the build.
+import std.arena { Arena, Buffer, buffer, push, append }
+import std.io { fatal }
+import std.string { view }
+import std.vec
+import "glyphs.jhp" { Font, Glyph, word, words, long }
+import "license.jhp" as license
+import "style.jhp" { Style, CELL, family, subfamily, postscript }
+
+const ASCENT = 914
+const DESCENT = -246
+const GAP = 80
+const CAP = 716
+const XHEIGHT = 540
+
+fn min(a: i64, b: i64) = if a < b { a } else { b }
+fn max(a: i64, b: i64) = if a > b { a } else { b }
+
+struct Stats {
+    left: i64, bottom: i64, right: i64, top: i64, width: i64
+    rsb: i64, points: i64, contours: i64, joined_points: i64, joined_contours: i64
+    parts: i64, mean: i64
+}
+
+fn measure(glyphs: []Glyph) -> Stats {
+    var s = zeroed(Stats)
+    s.rsb = 1000
+    var advances = 0
+    for g in glyphs {
+        s.left = min(s.left, g.left)
+        s.bottom = min(s.bottom, g.bottom)
+        s.right = max(s.right, g.right)
+        s.top = max(s.top, g.top)
+        s.width = max(s.width, g.width)
+        s.rsb = min(s.rsb, g.width - g.right)
+        advances += g.width
+        if g.parts > 0 {
+            s.parts = max(s.parts, g.parts)
+            s.joined_points = max(s.joined_points, g.points)
+            s.joined_contours = max(s.joined_contours, g.contours)
+        } else {
+            s.points = max(s.points, g.points)
+            s.contours = max(s.contours, g.contours)
+        }
+    }
+    if glyphs.len > 0 { s.mean = advances / glyphs.len }
+    s
+}
+
+fn head(a: *Arena, s: Stats, style: Style) -> *Buffer {
+    let b = buffer(a)
+    long(b, 0x10000)
+    long(b, 13107) // version 0.200
+    long(b, 0)   // checkSumAdjustment
+    long(b, 0x5f0f3cf5)
+    words(b, [3, 1000])
+    for i in 0..2 {
+        long(b, 0)
+        long(b, 3850070400) // fixed design epoch 2026-01-01
+    }
+    let mac = (if style.bold { 1 } else { 0 }) + (if style.italic { 2 } else { 0 })
+    words(b, [s.left, s.bottom, s.right, s.top, mac, 8, 2, 1, 0])
+    b
+}
+
+fn hhea(a: *Arena, s: Stats, n: i64, style: Style) -> *Buffer {
+    let b = buffer(a)
+    long(b, 0x10000)
+    let rise = if style.italic { 1000 } else { 1 }
+    let run = if style.italic { 160 } else { 0 }
+    words(b, [ASCENT, DESCENT, GAP, s.width, s.left, s.rsb, s.right,
+              rise, run, 0, 0, 0, 0, 0, 0, n])
+    b
+}
+
+fn maxp(a: *Arena, s: Stats, n: i64) -> *Buffer {
+    let b = buffer(a)
+    long(b, 0x10000)
+    words(b, [n, s.points, s.contours, s.joined_points, s.joined_contours,
+              1, 0, 0, 0, 0, 0, 0, s.parts, 1])
+    b
+}
+
+fn os2(a: *Arena, s: Stats, style: Style) -> *Buffer {
+    let b = buffer(a)
+    let avg = if style.mono { CELL } else { s.mean }
+    let weight = if style.bold { 700 } else { 400 }
+    words(b, [4, avg, weight, 5, 0, 650, 600, 0, 100, 650, 600, 0, 360, 58, 282, 0])
+    let proportion = if style.mono { 9 } else { 3 }
+    for n in [2, 11, if style.bold { 8 } else { 5 }, proportion, 0, 0, 0, 0, 0, 0] { push(b, n) }
+    // Latin, accents, jamo and punctuation. Currency, letterlike symbols,
+    // arrows, math, CJK punctuation, Hangul and fullwidth forms.
+    long(b, 0xb000002f)
+    long(b, 0x0115006a)
+    long(b, 1 << 4)
+    long(b, 0)
+    append(b, "    ", 4)
+    var selection = 0x80 // USE_TYPO_METRICS
+    if style.bold { selection |= 0x20 }
+    if style.italic { selection |= 1 }
+    if !style.bold && !style.italic { selection |= 0x40 }
+    words(b, [selection, 0x20, 0xff09, ASCENT, DESCENT, GAP, ASCENT, -DESCENT])
+    long(b, (1 << 19) | 0x93) // Wansung, Baltic, Turkish, Latin 1 and 2
+    long(b, 0)
+    words(b, [XHEIGHT, CAP, 0, 32, if style.mono { 2 } else { 1 }])
+    b
+}
+
+fn post(a: *Arena, style: Style) -> *Buffer {
+    let b = buffer(a)
+    long(b, 0x30000)
+    long(b, if style.italic { -9 * 65536 } else { 0 })
+    words(b, [-112, 54])
+    long(b, if style.mono { 1 } else { 0 })
+    for i in 0..4 { long(b, 0) }
+    b
+}
+
+struct Name { id: i64, value: str }
+
+fn names(a: *Arena, style: Style) -> *Buffer {
+    let b = buffer(a)
+    let data = buffer(a)
+    let ps = postscript(a, style)
+    let name = family(style)
+    let weight = subfamily(style)
+    let values = [
+        Name { id: 0, value: license.copyright() },
+        Name { id: 1, value: name },
+        Name { id: 2, value: weight },
+        Name { id: 3, value: format(a, f"0.200;{ps}") },
+        Name { id: 4, value: format(a, f"{name} {weight}") },
+        Name { id: 5, value: "Version 0.200" },
+        Name { id: 6, value: ps },
+        Name { id: 11, value: "https://github.com/jihoop-lang/fonts" },
+        Name { id: 13, value: license.text(a) },
+        Name { id: 14, value: license.url() }
+    ]
+    words(b, [0, values.len, 6 + values.len * 12])
+    for entry in values {
+        // The English records contain only ASCII, encoded as UTF-16BE.
+        words(b, [3, 1, 0x409, entry.id, entry.value.len * 2, data.len])
+        for c in entry.value {
+            if c > 127 { fatal("non-ASCII font metadata") }
+            word(data, c)
+        }
+    }
+    if data.len > 65535 { fatal("font name table too large") }
+    append(b, data.data, data.len)
+    b
+}
+
+fn search(b: *Buffer, count: i64, unit: i64) {
+    var size = 1
+    var power = 0
+    while size * 2 <= count { size *= 2; power += 1 }
+    words(b, [unit * size, power, unit * (count - size)])
+}
+
+// Share one format 4 subtable between Unicode and Windows. Consecutive
+// codepoints with consecutive glyph IDs occupy just one range.
+struct Segment { first: i64, last: i64, delta: i64 }
+
+fn cmap(f: *Font) -> *Buffer {
+    let b = buffer(f.mem)
+    let ranges = vec.new(Segment, f.mem)
+    var cp = 0
+    while cp < 65535 {
+        if f.ids[cp] == 0 { cp += 1; continue }
+        let first = cp
+        let delta = f.ids[cp] - cp
+        cp += 1
+        while cp < 65535 && f.ids[cp] == cp + delta { cp += 1 }
+        vec.push(ranges, Segment { first, last: cp - 1, delta })
+    }
+    vec.push(ranges, Segment { first: 65535, last: 65535, delta: 1 })
+    let n = ranges.len
+    if n > 8189 { fatal("too many character ranges") }
+    words(b, [0, 2, 0, 3, 0, 20, 3, 1, 0, 20])
+    words(b, [4, 16 + 8 * n, 0, 2 * n])
+    search(b, n, 2)
+    for r in vec.view(ranges) { word(b, r.last) }
+    word(b, 0)
+    for r in vec.view(ranges) { word(b, r.first) }
+    for r in vec.view(ranges) { word(b, r.delta) }
+    for r in vec.view(ranges) { word(b, 0) }
+    b
+}
+
+include "spacing.jhp"
+
+fn kern(f: *Font) -> *Buffer {
+    let b = buffer(f.mem)
+    let data = buffer(f.mem)
+    // Include accent variants in glyph order so pairs are already sorted.
+    let ids = vec.new(i64, f.mem)
+    for id, glyph in vec.view(f.glyphs) {
+        if glyph.base != 0 { vec.push(ids, id) }
+    }
+    for l in vec.view(ids) {
+        for r in vec.view(ids) {
+            let value = adjust(f.glyphs.data[l], f.glyphs.data[r])
+            if value != 0 { words(data, [l, r, value]) }
+        }
+    }
+    if data.len + 14 > 65535 { fatal("too many kerning pairs") }
+    let n = data.len / 6
+    words(b, [0, 1, 0, 14 + data.len, 1, n])
+    search(b, n, 6)
+    append(b, data.data, data.len)
+    b
+}
+
+pub fn checksum(data: []u8) -> i64 {
+    var sum = 0
+    for i, byte in data { sum += (byte as i64) << (24 - (i % 4) * 8) }
+    sum & 0xffffffff
+}
+
+pub fn encode(f: *Font, style: Style) -> *Buffer {
+    let a = f.mem
+    let n = f.glyphs.len
+    let s = measure(vec.view(f.glyphs))
+    long(f.loca, f.glyf.len)
+    let tags: [12]*u8 = ["GSUB", "OS/2", "cmap", "glyf", "head", "hhea", "hmtx", "kern", "loca", "maxp", "name", "post"]
+    let pairs = if style.mono { null } else { kern(f) }
+    let header = head(a, s, style)
+    let tables = [f.gsub, os2(a, s, style), cmap(f), f.glyf, header, hhea(a, s, n, style), f.hmtx,
+                  pairs, f.loca, maxp(a, s, n), names(a, style), post(a, style)]
+    let out = buffer(a)
+    var count = 0
+    for table in tables { if table != null { count += 1 } }
+    long(out, 0x10000)
+    word(out, count)
+    search(out, count, 16)
+    var offset = 12 + 16 * count
+    var adjust_at = 0
+    for i, table in tables {
+        if table == null { continue }
+        if table == header { adjust_at = offset + 8 }
+        append(out, tags[i], 4)
+        long(out, checksum(view(table)))
+        long(out, offset)
+        long(out, table.len)
+        offset += (table.len + 3) & -4
+    }
+    for table in tables {
+        if table == null { continue }
+        append(out, table.data, table.len)
+        while out.len % 4 != 0 { push(out, 0) }
+    }
+    let adjustment = 0xb1b0afba - checksum(view(out))
+    for i in 0..4 { out.data[adjust_at + i] = (adjustment >> (24 - 8 * i)) as u8 }
+    out
+}

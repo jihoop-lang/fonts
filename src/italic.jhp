@@ -1,0 +1,116 @@
+// Cursive constructions for the italic. These are drawn upright so that
+// they share the same slant, fit and baseline as the roman-derived forms.
+import "draw.jhp" { Pen, pt, q, turn, close, cut, pick }
+import "style.jhp" { CELL }
+
+// A single storey with a lifted exit at the right.
+pub fn italic_a(p: *Pen) {
+    let l = pick(p, 56, 44)
+    let r = pick(p, 500, 510)
+    let x = r - pick(p, 88, 126)
+    let u = l + pick(p, 91, 130)
+    let h = pick(p, 77, 106)
+    let m = (x + l) / 2 + 18
+    let inside = (x + u) / 2 + 2
+    pt(p, r, 540)
+    pt(p, r, 122)
+    q(p, r, h, 553, h)
+    pt(p, 540, 0)
+    q(p, x + 29, -7, x + 9, pick(p, 83, 69))
+    q(p, x - 50, -10, m, -10)
+    turn(p, l, -10, l, 231)
+    pt(p, l, 289)
+    turn(p, l, 550, m + 8, 550)
+    q(p, x - 47, 550, x + 5, pick(p, 469, 482))
+    pt(p, x + 23, 540)
+    close(p)
+
+    pt(p, x, pick(p, 353, 326))
+    q(p, x - 29, 550 - h, inside + 7, 550 - h)
+    turn(p, u, 550 - h, u, 286)
+    pt(p, u, 239)
+    turn(p, u, h - 10, inside - 8, h - 10)
+    q(p, x - 36, h - 10, x, pick(p, 197, 224))
+    cut(p)
+}
+
+// Open the eye on a diagonal instead of carrying a bar across the bowl.
+pub fn italic_e(p: *Pen) {
+    let l = pick(p, 61, 51)
+    let x = l + pick(p, 90, 127)
+    let h = pick(p, 75, 103)
+    let r = pick(p, 516, 528)
+    let y = pick(p, 207, 194)
+    pt(p, x + 3, y)
+    q(p, x + 18, h - 10, 308, h - 10)
+    q(p, 411, h - 10, 472, pick(p, 134, 157))
+    pt(p, 523, 78)
+    q(p, 446, -10, 298, -10)
+    turn(p, l, -10, l, 245)
+    pt(p, l, 263)
+    q(p, l, 394, 119, 471)
+    q(p, 189, 550, 317, 550)
+    turn(p, r, 550, r, 396)
+    q(p, r, y, x + 3, y)
+    close(p)
+
+    let u = r - pick(p, 88, 124)
+    pt(p, x, y + pick(p, 69, 89))
+    q(p, u, y + pick(p, 69, 89), u, 392)
+    q(p, u, 550 - h, 313, 550 - h)
+    q(p, x + 14, 550 - h, x, y + pick(p, 69, 89))
+    cut(p)
+}
+
+// Let the upper arm of the k return in a loop. The right leg starts
+// to the left of its counter so the join stays open in bold.
+pub fn italic_k(p: *Pen) {
+    let l = pick(p, 64, 48)
+    let x = l + pick(p, 89, 127)
+    let r = pick(p, 517, 531)
+    let h = pick(p, 72, 96)
+    let y = pick(p, 211, 196)
+    pt(p, l, 756)
+    pt(p, x, 756)
+    pt(p, x, pick(p, 411, 433))
+    q(p, 218, 550, 363, 550)
+    q(p, r, 550, r, 412)
+    q(p, r, 280, pick(p, 354, 382), 235)
+    pt(p, 556, 0)
+    pt(p, pick(p, 442, 401), 0)
+    pt(p, pick(p, 267, 255), y + 5)
+    pt(p, x, y)
+    pt(p, x, 0)
+    pt(p, l, 0)
+    close(p)
+    pt(p, x + 3, y + h)
+    q(p, r - h - 12, y + h + 3, r - h - 12, 407)
+    q(p, r - h - 12, 550 - h, 347, 550 - h)
+    q(p, x + 70, 550 - h, x + 3, y + h)
+    cut(p)
+}
+
+pub fn italic_y(p: *Pen) {
+    let l = pick(p, 65, 55)
+    let r = CELL - l
+    let u = l + pick(p, 88, 128)
+    let x = r - pick(p, 88, 128)
+    let h = pick(p, 77, 105)
+    pt(p, l, 540)
+    pt(p, u, 540)
+    pt(p, u, 221)
+    turn(p, u, h + 16, 271, h + 16)
+    q(p, x - 40, h + 16, x, pick(p, 215, 237))
+    pt(p, x, 540)
+    pt(p, r, 540)
+    pt(p, r, 13)
+    turn(p, r, -220, 264, -220)
+    q(p, 157, -220, 68, -161)
+    pt(p, 68 + h / 2, h - 170)
+    q(p, 164, h - 220, 259, h - 220)
+    turn(p, x, h - 220, x, 13)
+    pt(p, x, pick(p, 102, 89))
+    q(p, x - 50, 16, 246, 16)
+    turn(p, l, 16, l, 214)
+    close(p)
+}
