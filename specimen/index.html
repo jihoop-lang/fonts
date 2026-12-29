@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Try and download Jihoop Gori and Gori Mono. Explore six Hangul and Latin fonts for interfaces and code.">
+  <meta property="og:image" content="https://jihoop-lang.github.io/fonts/preview.png">
   <title>Jihoop Gori · 고리</title>
   <link rel="stylesheet" href="specimen.css">
 </head>
@@ -58,22 +60,23 @@
       <div class="options">
         <fieldset class="sizes">
           <legend>Size</legend>
+          <label><input type="radio" name="size" id="auto" checked>Auto</label>
           <label><input type="radio" name="size" id="s14">14</label>
           <label><input type="radio" name="size" id="s18">18</label>
-          <label><input type="radio" name="size" id="s26" checked>26</label>
+          <label><input type="radio" name="size" id="s26">26</label>
           <label><input type="radio" name="size" id="s42">42</label>
           <label><input type="radio" name="size" id="s70">70</label>
         </fieldset>
         <label class="option"><input type="checkbox" id="ligatures" checked>Ligatures</label>
       </div>
-      <textarea spellcheck="false" aria-label="Type sample text" rows="8">// 한 글자씩 천천히 읽어요.
-fn night(hour: i64) -&gt; bool {
-    hour &gt;= 18 || hour &lt; 6
+      <textarea spellcheck="false" aria-label="Type sample text" rows="8">// 서울의 저녁
+fn night(h: i64) -&gt; bool {
+    h &gt;= 18 || h &lt; 6
 }
 
-0123456789   O0Q  iIl1|  {} [] ()
+0123456789  O0Q  iIl1|  {}
 != -&gt; &lt;- &lt;= == =&gt; &gt;= |&gt;
-서울에서 제주까지 · Café au lait</textarea>
+서울에서 제주까지 · Café</textarea>
     </section>
     <section id="faces">
       <h2>Download the fonts</h2>
@@ -88,6 +91,9 @@ fn night(hour: i64) -&gt; bool {
       </div>
     </section>
   </main>
-  <footer>Jihoop Gori <span lang="ko">고리</span> <a href="#top">Back to top ↑</a></footer>
+  <footer>
+    <a href="https://github.com/jihoop-lang/fonts">Jihoop Gori on GitHub →</a>
+    <a href="#top">Back to top ↑</a>
+  </footer>
 </body>
 </html>

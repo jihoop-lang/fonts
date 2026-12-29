@@ -1,21 +1,22 @@
 # Jihoop Gori
 
-[Korean](README.ko.md) · [Type tester](specimen/index.html) · [GUI preview](specimen/gui.png)
+[Korean](README.ko.md) · [Type tester](https://jihoop-lang.github.io/fonts/#test) · [GUI preview](specimen/gui.png)
 
 Jihoop Gori pairs a proportional interface face with a coding family.
 Both use a high lowercase body, open joins and a leaf-shaped dot. Look for
 the same cut on the `i`, the center of `0` and Korean punctuation.
 
-![Gori and 고리 above a Jihoop code sample and a bilingual heading](specimen/preview.png)
+[![Gori and 고리 above a Jihoop code sample and a bilingual heading](specimen/preview.png)](https://jihoop-lang.github.io/fonts/)
 
 | Family | TrueType files |
 | --- | --- |
 | Jihoop Gori | [Regular](specimen/JihoopGori-Regular.ttf) · [Bold](specimen/JihoopGori-Bold.ttf) |
 | Jihoop Gori Mono | [Regular](specimen/JihoopGoriMono-Regular.ttf) · [Bold](specimen/JihoopGoriMono-Bold.ttf) · [Italic](specimen/JihoopGoriMono-Italic.ttf) · [Bold Italic](specimen/JihoopGoriMono-BoldItalic.ttf) |
 
-Open `specimen/index.html` locally to type a sample, change styles, try
-light and dark backgrounds or switch ligatures on and off. The page uses
-the six files above. It works offline without installing them.
+Try all six styles in the [type tester](https://jihoop-lang.github.io/fonts/#test).
+Type your own sample, change the size or background and toggle ligatures.
+To use it offline, open `specimen/index.html` in a local copy of this
+repository. No font installation is needed.
 
 ## Licenses
 
@@ -68,6 +69,8 @@ Regular face without replacing an existing file, run
 `jihoop run --offline -- my-copy.ttf`.
 The PNG files are snapshots. Open `specimen/index.html#poster` at 1440 × 901
 to see the print used in this README.
+
+`jihoop build site --offline` prepares the GitHub Pages site in `out/site`.
 
 ## In Jihoop GUI
 

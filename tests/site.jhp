@@ -1,0 +1,28 @@
+import std.task { Context, read }
+import std.testing { expect }
+import std.text { contains }
+import "../src/site.jhp" { assemble }
+import "../src/style.jhp" { styles, path, postscript }
+
+// The published tester works under /fonts/ with local downloads and licenses.
+pub fn test_tester(ctx: *Context) {
+    let dir = format(ctx.mem, f"{ctx.tmp}/fonts")
+    assemble(ctx, dir)
+    let html = read(ctx, format(ctx.mem, f"{dir}/index.html"))
+    let css = read(ctx, format(ctx.mem, f"{dir}/specimen.css"))
+    expect(contains(html, `id="test"`))
+    expect(contains(html, `id="faces"`))
+    expect(contains(html, `href="specimen.css"`))
+    expect(contains(html, `href="OFL.txt"`))
+    expect(!contains(html, "../"))
+    expect(read(ctx, format(ctx.mem, f"{dir}/preview.png")) == read(ctx, "specimen/preview.png"))
+    for name in ["OFL.txt", "LICENSE"] {
+        expect(read(ctx, format(ctx.mem, f"{dir}/{name}")) == read(ctx, name))
+    }
+    for style in styles() {
+        let name = postscript(ctx.mem, style)
+        expect(contains(html, format(ctx.mem, f"href=\"{name}.ttf\"")))
+        expect(contains(css, format(ctx.mem, f"url({name}.ttf)")))
+        expect(read(ctx, format(ctx.mem, f"{dir}/{name}.ttf")) == read(ctx, path(ctx.mem, style)))
+    }
+}

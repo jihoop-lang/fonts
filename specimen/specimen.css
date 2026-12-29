@@ -109,7 +109,7 @@ textarea {
   min-height: 14em;
   display: block;
   padding: clamp(14px, 2.3vw, 48px);
-  font: 26px/1.45 Mono, monospace;
+  font: clamp(16px, 4.5vw, 26px)/1.45 Mono, monospace;
   color: inherit;
   caret-color: var(--orange);
   background: transparent;
@@ -123,6 +123,7 @@ textarea:focus { outline: 2px solid var(--orange); outline-offset: -1px; }
 .tester:has(:is(#mi,#mbi):checked) textarea { font-style: italic; }
 .tester:has(#s14:checked) textarea { font-size: 14px; }
 .tester:has(#s18:checked) textarea { font-size: 18px; }
+.tester:has(#s26:checked) textarea { font-size: 26px; }
 .tester:has(#s42:checked) textarea { font-size: 42px; }
 .tester:has(#s70:checked) textarea { font-size: 70px; }
 .tester:has(#ligatures:not(:checked)) textarea { font-variant-ligatures: none; }
@@ -133,8 +134,7 @@ textarea:focus { outline: 2px solid var(--orange); outline-offset: -1px; }
 .fixed { font-family: Mono, monospace; }
 .bold { font-weight: 700; }
 .italic { font-style: italic; }
-footer { font-size: .94rem; }
-footer a { margin-left: auto; }
+footer { font-size: .94rem; flex-wrap: wrap; }
 @media (max-width: 720px) {
   .wordmark { font-size: 20px; }
   nav { gap: .9rem; font-size: 14px; }
@@ -151,8 +151,8 @@ footer a { margin-left: auto; }
   .subtitle { font-size: 9cqw; }
   fieldset label { padding: .4rem .55rem; font-size: .85rem; }
   .tester, #faces { padding-block: 2.4rem; }
-  textarea { font-size: 18px; }
-  .tester:has(#s26:checked) textarea { font-size: 26px; }
+  .test-heading h2 { font-size: clamp(24px, 7.8vw, 34px); }
+  .sizes label { padding-inline: .48rem; }
 }
 @media print {
   header, footer, .tester, #faces { display: none; }

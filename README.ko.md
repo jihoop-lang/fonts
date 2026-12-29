@@ -1,21 +1,22 @@
 # Jihoop Gori · 고리
 
-[English](README.md) · [직접 입력하기](specimen/index.html) · [GUI 화면](specimen/gui.png)
+[English](README.md) · [직접 입력하기](https://jihoop-lang.github.io/fonts/#test) · [GUI 화면](specimen/gui.png)
 
 고리는 화면의 메뉴와 본문에 쓰는 비례체와 코드에 쓰는 고정폭 서체로 구성됩니다.
 영문 소문자는 키를 높이고 획이 만나는 곳은 여유 있게 그렸습니다.
 `i`의 점, 숫자 `0` 가운데의 점, 한글 문장 부호에는 잎 모양을 넣었습니다.
 
-![영문 Gori와 한글 고리, Jihoop 코드와 서울의 저녁을 담은 견본](specimen/preview.png)
+[![영문 Gori와 한글 고리, Jihoop 코드와 서울의 저녁을 담은 견본](specimen/preview.png)](https://jihoop-lang.github.io/fonts/)
 
 | 서체 | TrueType 파일 |
 | --- | --- |
 | Jihoop Gori | [보통](specimen/JihoopGori-Regular.ttf) · [굵게](specimen/JihoopGori-Bold.ttf) |
 | Jihoop Gori Mono | [보통](specimen/JihoopGoriMono-Regular.ttf) · [굵게](specimen/JihoopGoriMono-Bold.ttf) · [기울임](specimen/JihoopGoriMono-Italic.ttf) · [굵은 기울임](specimen/JihoopGoriMono-BoldItalic.ttf) |
 
-브라우저에서 `specimen/index.html`을 열고 한글이나 코드를 입력해 보세요.
-글꼴과 크기, 밝은 배경과 어두운 배경, 연산자 합자 사용 여부를 바꿀 수 있습니다.
-같은 폴더의 여섯 글꼴을 읽으므로 인터넷 연결이나 글꼴 설치가 필요 없습니다.
+[브라우저에서 한글이나 코드를 직접 입력해 보세요.](https://jihoop-lang.github.io/fonts/#test)
+글꼴 여섯 종을 바꿔 가며 크기와 배경, 연산자 합자를 조절할 수 있습니다.
+오프라인에서는 저장소를 내려받아 `specimen/index.html`을 여세요.
+글꼴을 따로 설치할 필요는 없습니다.
 
 ## 라이선스
 
@@ -65,6 +66,9 @@ jihoop test family/spacing family/hangul family/latin family/checksum
 `jihoop run --offline -- my-copy.ttf`를 실행하세요.
 PNG 파일은 화면을 저장한 것입니다. 첫 번째 견본은 `specimen/index.html#poster`를
 1440 × 901 크기로 연 화면입니다.
+
+`jihoop build site --offline`을 실행하면 GitHub Pages에 올릴 파일이
+`out/site`에 만들어집니다.
 
 ## Jihoop GUI에서 사용하기
 

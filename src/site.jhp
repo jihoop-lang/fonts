@@ -1,0 +1,21 @@
+import std.build { Context, mkdir, publish_file, read }
+import std.text { replace }
+import "style.jhp" { styles, path, postscript }
+
+pub fn assemble(ctx: *Context, dir: str) {
+    let a = ctx.mem
+    mkdir(ctx, dir)
+    // The offline page sits one level below OFL.txt. On Pages they are peers.
+    let html = read(ctx, "specimen/index.html")
+    publish_file(ctx, format(a, f"{dir}/index.html"), replace(a, html, "../OFL.txt", "OFL.txt"))
+    for name in ["LICENSE", "OFL.txt"] {
+        publish_file(ctx, format(a, f"{dir}/{name}"), read(ctx, name))
+    }
+    for name in ["specimen.css", "preview.png"] {
+        publish_file(ctx, format(a, f"{dir}/{name}"), read(ctx, format(a, f"specimen/{name}")))
+    }
+    for style in styles() {
+        let name = postscript(a, style)
+        publish_file(ctx, format(a, f"{dir}/{name}.ttf"), read(ctx, path(a, style)))
+    }
+}

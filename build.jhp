@@ -2,6 +2,7 @@ import std.build { Context, mkdir, publish_file }
 import std.string { view }
 import "src/gori.jhp" { generate }
 import "src/license.jhp" as license
+import "src/site.jhp" { assemble }
 import "src/style.jhp" { styles, path }
 
 // Rebuild the interface pair and the four coding faces.
@@ -13,3 +14,6 @@ pub fn build(ctx: *Context) {
         publish_file(ctx, path(ctx.mem, style), str(view(data)))
     }
 }
+
+// Prepare the self-contained type tester for GitHub Pages.
+pub fn site(ctx: *Context) { assemble(ctx, "out/site") }
