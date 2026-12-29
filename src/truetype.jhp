@@ -4,7 +4,7 @@ import std.arena { Arena, Buffer, buffer, push, append }
 import std.io { fatal }
 import std.string { view }
 import std.vec
-import "glyphs.jhp" { Font, Glyph, word, words, long }
+import "glyphs.jhp" { Font, Glyph, word, words, long, CODE_LIMIT }
 import "license.jhp" as license
 import "style.jhp" { Style, CELL, family, subfamily, postscript }
 
@@ -51,7 +51,7 @@ fn measure(glyphs: []Glyph) -> Stats {
 fn head(a: *Arena, s: Stats, style: Style) -> *Buffer {
     let b = buffer(a)
     long(b, 0x10000)
-    long(b, 13107) // version 0.200
+    long(b, 13173) // version 0.201
     long(b, 0)   // checkSumAdjustment
     long(b, 0x5f0f3cf5)
     words(b, [3, 1000])
@@ -64,12 +64,14 @@ fn head(a: *Arena, s: Stats, style: Style) -> *Buffer {
     b
 }
 
-fn hhea(a: *Arena, s: Stats, n: i64, style: Style) -> *Buffer {
-    let b = buffer(a)
+fn hhea(f: *Font, s: Stats, n: i64, style: Style) -> *Buffer {
+    let b = buffer(f.mem)
     long(b, 0x10000)
     let rise = if style.italic { 1000 } else { 1 }
     let run = if style.italic { 160 } else { 0 }
-    words(b, [ASCENT, DESCENT, GAP, s.width, s.left, s.rsb, s.right,
+    let ascent = if f.colr == null { ASCENT } else { 850 }
+    let descent = if f.colr == null { DESCENT } else { -150 }
+    words(b, [ascent, descent, GAP, s.width, s.left, s.rsb, s.right,
               rise, run, 0, 0, 0, 0, 0, 0, n])
     b
 }
@@ -82,28 +84,40 @@ fn maxp(a: *Arena, s: Stats, n: i64) -> *Buffer {
     b
 }
 
-fn os2(a: *Arena, s: Stats, style: Style) -> *Buffer {
-    let b = buffer(a)
+fn os2(f: *Font, s: Stats, style: Style) -> *Buffer {
+    let b = buffer(f.mem)
     let avg = if style.mono { CELL } else { s.mean }
     let weight = if style.bold { 700 } else { 400 }
     words(b, [4, avg, weight, 5, 0, 650, 600, 0, 100, 650, 600, 0, 360, 58, 282, 0])
-    let proportion = if style.mono { 9 } else { 3 }
-    for n in [2, 11, if style.bold { 8 } else { 5 }, proportion, 0, 0, 0, 0, 0, 0] { push(b, n) }
-    // Latin, accents, jamo and punctuation. Currency, letterlike symbols,
-    // arrows, math, CJK punctuation, Hangul and fullwidth forms.
-    long(b, 0xb000002f)
-    long(b, 0x0115006a)
-    long(b, 1 << 4)
+    let emoji = f.colr != null
+    if emoji {
+        // Pictorial, with space, joiner, symbols, dingbats, supplementary
+        // characters and variation selectors. No Latin or Hangul coverage.
+        for n in [5, 0, 0, 0, 0, 0, 0, 0, 0, 0] { push(b, n) }
+        long(b, 0x80000001)
+        long(b, (1 << 14) | (1 << 15) | (1 << 25))
+        long(b, 1 << 27)
+    } else {
+        let proportion = if style.mono { 9 } else { 3 }
+        for n in [2, 11, if style.bold { 8 } else { 5 }, proportion, 0, 0, 0, 0, 0, 0] { push(b, n) }
+        // Latin, Greek, jamo and punctuation. Terminal graphics, indices,
+        // operators, Hangul, fullwidth forms and mathematical alphabets.
+        long(b, 0xb00000ff)
+        long(b, 0x0315fdeb)
+        long(b, (1 << 4) | (1 << 25))
+    }
     long(b, 0)
     append(b, "    ", 4)
     var selection = 0x80 // USE_TYPO_METRICS
     if style.bold { selection |= 0x20 }
     if style.italic { selection |= 1 }
     if !style.bold && !style.italic { selection |= 0x40 }
-    words(b, [selection, 0x20, 0xff09, ASCENT, DESCENT, GAP, ASCENT, -DESCENT])
-    long(b, (1 << 19) | 0x93) // Wansung, Baltic, Turkish, Latin 1 and 2
+    let ascent = if f.colr == null { ASCENT } else { 850 }
+    let descent = if f.colr == null { DESCENT } else { -150 }
+    words(b, [selection, 0x20, 0xffff, ascent, descent, GAP, ascent, -descent])
+    long(b, if emoji { 0 } else { (1 << 19) | 0x93 }) // Wansung, Baltic, Turkish, Latin 1 and 2
     long(b, 0)
-    words(b, [XHEIGHT, CAP, 0, 32, if style.mono { 2 } else { 1 }])
+    words(b, [if emoji { 0 } else { XHEIGHT }, if emoji { 0 } else { CAP }, 0, 32, f.max_context])
     b
 }
 
@@ -119,19 +133,22 @@ fn post(a: *Arena, style: Style) -> *Buffer {
 
 struct Name { id: i64, value: str }
 
-fn names(a: *Arena, style: Style) -> *Buffer {
+fn names(f: *Font, style: Style) -> *Buffer {
+    let a = f.mem
     let b = buffer(a)
     let data = buffer(a)
-    let ps = postscript(a, style)
-    let name = family(style)
+    let ps: str = if f.math != null { "JihoopGoriMath-Regular" }
+        else if f.colr != null { "JihoopGoriEmoji-Regular" } else { postscript(a, style) }
+    let name: str = if f.math != null { "Jihoop Gori Math" }
+        else if f.colr != null { "Jihoop Gori Emoji" } else { family(style) }
     let weight = subfamily(style)
     let values = [
         Name { id: 0, value: license.copyright() },
         Name { id: 1, value: name },
         Name { id: 2, value: weight },
-        Name { id: 3, value: format(a, f"0.200;{ps}") },
+        Name { id: 3, value: format(a, f"0.201;{ps}") },
         Name { id: 4, value: format(a, f"{name} {weight}") },
-        Name { id: 5, value: "Version 0.200" },
+        Name { id: 5, value: "Version 0.201" },
         Name { id: 6, value: ps },
         Name { id: 11, value: "https://github.com/jihoop-lang/fonts" },
         Name { id: 13, value: license.text(a) },
@@ -158,33 +175,60 @@ fn search(b: *Buffer, count: i64, unit: i64) {
     words(b, [unit * size, power, unit * (count - size)])
 }
 
-// Share one format 4 subtable between Unicode and Windows. Consecutive
-// codepoints with consecutive glyph IDs occupy just one range.
+// Share the same ranges between the legacy BMP map (format 4) and the
+// full Unicode map (format 12), including the entire Hangul syllable run.
 struct Segment { first: i64, last: i64, delta: i64 }
 
 fn cmap(f: *Font) -> *Buffer {
     let b = buffer(f.mem)
     let ranges = vec.new(Segment, f.mem)
     var cp = 0
-    while cp < 65535 {
+    while cp < CODE_LIMIT {
         if f.ids[cp] == 0 { cp += 1; continue }
         let first = cp
         let delta = f.ids[cp] - cp
         cp += 1
-        while cp < 65535 && f.ids[cp] == cp + delta { cp += 1 }
+        while cp < CODE_LIMIT && f.ids[cp] == cp + delta { cp += 1 }
         vec.push(ranges, Segment { first, last: cp - 1, delta })
     }
-    vec.push(ranges, Segment { first: 65535, last: 65535, delta: 1 })
-    let n = ranges.len
+    let all = vec.view(ranges)
+    var count = 0
+    while count < all.len && all[count].last < 0xffff { count += 1 }
+    if count < 0 || count > all.len { fatal("invalid BMP character ranges") }
+    let bmp = all[..count]
+    let n = count + 1 // Format 4 ends with a range mapping U+FFFF to glyph zero.
     if n > 8189 { fatal("too many character ranges") }
-    words(b, [0, 2, 0, 3, 0, 20, 3, 1, 0, 20])
-    words(b, [4, 16 + 8 * n, 0, 2 * n])
+    let size = 16 + 8 * n
+    let records = if f.uvs == null { 4 } else { 5 }
+    let start = 4 + 8 * records
+    let full = start + size
+    words(b, [0, records, 0, 3, 0, start, 0, 4])
+    long(b, full)
+    if f.uvs != null {
+        words(b, [0, 5])
+        long(b, full + 16 + 12 * all.len)
+    }
+    words(b, [3, 1, 0, start, 3, 10])
+    long(b, full)
+    words(b, [4, size, 0, 2 * n])
     search(b, n, 2)
-    for r in vec.view(ranges) { word(b, r.last) }
-    word(b, 0)
-    for r in vec.view(ranges) { word(b, r.first) }
-    for r in vec.view(ranges) { word(b, r.delta) }
-    for r in vec.view(ranges) { word(b, 0) }
+    for r in bmp { word(b, r.last) }
+    words(b, [0xffff, 0])
+    for r in bmp { word(b, r.first) }
+    word(b, 0xffff)
+    for r in bmp { word(b, r.delta) }
+    word(b, 1)
+    for i in 0..n { word(b, 0) }
+    words(b, [12, 0])
+    long(b, 16 + 12 * all.len)
+    long(b, 0)
+    long(b, all.len)
+    for r in all {
+        long(b, r.first)
+        long(b, r.last)
+        long(b, r.first + r.delta)
+    }
+    if f.uvs != null { append(b, f.uvs.data, f.uvs.len) }
     b
 }
 
@@ -206,6 +250,7 @@ fn kern(f: *Font) -> *Buffer {
     }
     if data.len + 14 > 65535 { fatal("too many kerning pairs") }
     let n = data.len / 6
+    if n > 0 { f.max_context = max(f.max_context, 2) }
     words(b, [0, 1, 0, 14 + data.len, 1, n])
     search(b, n, 6)
     append(b, data.data, data.len)
@@ -223,11 +268,11 @@ pub fn encode(f: *Font, style: Style) -> *Buffer {
     let n = f.glyphs.len
     let s = measure(vec.view(f.glyphs))
     long(f.loca, f.glyf.len)
-    let tags: [12]*u8 = ["GSUB", "OS/2", "cmap", "glyf", "head", "hhea", "hmtx", "kern", "loca", "maxp", "name", "post"]
-    let pairs = if style.mono { null } else { kern(f) }
+    let tags: [15]*u8 = ["COLR", "CPAL", "GSUB", "MATH", "OS/2", "cmap", "glyf", "head", "hhea", "hmtx", "kern", "loca", "maxp", "name", "post"]
+    let pairs = if style.mono || f.colr != null { null } else { kern(f) }
     let header = head(a, s, style)
-    let tables = [f.gsub, os2(a, s, style), cmap(f), f.glyf, header, hhea(a, s, n, style), f.hmtx,
-                  pairs, f.loca, maxp(a, s, n), names(a, style), post(a, style)]
+    let tables = [f.colr, f.cpal, f.gsub, f.math, os2(f, s, style), cmap(f), f.glyf, header,
+                  hhea(f, s, n, style), f.hmtx, pairs, f.loca, maxp(a, s, n), names(f, style), post(a, style)]
     let out = buffer(a)
     var count = 0
     for table in tables { if table != null { count += 1 } }

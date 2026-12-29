@@ -1,8 +1,9 @@
 // Two-cell forms. Keep an arrow's shaft on the axis of + and its double
 // shaft at the heights of =. None of these shapes replaces a Unicode value.
-import std.arena { Buffer, buffer, append }
+import std.arena { Buffer }
 import std.vec
-import "glyphs.jhp" { Font, word, words, store }
+import "glyphs.jhp" { Font, store }
+import "ligatures.jhp" { Rule, rule, ligatures }
 import "draw.jhp" { Pen, pt, close, poly, mirror, pick }
 import "style.jhp" { CELL }
 
@@ -85,58 +86,14 @@ fn operator(p: *Pen, pair: str) {
     else { equals(p, pair == "!=") }
 }
 
-// OpenType GSUB. Both scripts share a language system with one standard
-// 'liga' feature. It points to a single type 4 lookup in coverage order.
-fn header(b: *Buffer) {
-    words(b, [1, 0, 10, 36, 50])
-    word(b, 2)
-    append(b, "DFLT", 4)
-    word(b, 14)
-    append(b, "latn", 4)
-    words(b, [14, 4, 0, 0, 0xffff, 1, 0])
-    word(b, 1)
-    append(b, "liga", 4)
-    words(b, [8, 0, 1, 0])
-    words(b, [1, 4, 4, 0, 1, 8])
-}
-
 pub fn operators(f: *Font) -> *Buffer {
-    // First glyph IDs must be sorted in the coverage table.
     let pairs = [['!', '='], ['-', '>'], ['<', '-'], ['<', '='],
                  ['=', '='], ['=', '>'], ['>', '='], ['|', '>']]
-    let sets = buffer(f.mem)
-    let coverage = buffer(f.mem)
-    let offsets = vec.new(i64, f.mem)
-    var start = 0
-    while start < pairs.len {
-        let left = pairs[start][0]
-        var end = start + 1
-        while end < pairs.len {
-            if pairs[end][0] != left { break }
-            end += 1
-        }
-        word(coverage, f.ids[left as i64])
-        vec.push(offsets, sets.len)
-        let count = end - start
-        word(sets, count)
-        for i in 0..count { word(sets, 2 + 2 * count + 6 * i) }
-        for i in start..end {
-            let pair = pairs[i]
-            operator(f.p, str(pair[..]))
-            let glyph = store(f, -1, 2 * CELL)
-            words(sets, [glyph, 2, f.ids[pair[1] as i64]])
-        }
-        start = end
+    let rules = vec.new(Rule, f.mem)
+    for pair in pairs {
+        let text = str(pair[..])
+        operator(f.p, text)
+        vec.push(rules, rule(f, text, store(f, -1, 2 * CELL)))
     }
-    let b = buffer(f.mem)
-    header(b)
-    let n = coverage.len / 2
-    words(b, [1, 6 + 2 * n, n])
-    for i in 0..n {
-        word(b, 10 + 4 * n + offsets.data[i])
-    }
-    words(b, [1, n])
-    append(b, coverage.data, coverage.len)
-    append(b, sets.data, sets.len)
-    b
+    ligatures(f, "liga", vec.view(rules))
 }

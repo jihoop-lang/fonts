@@ -1,0 +1,161 @@
+// A small COLR v0 face for both a native cell renderer and the web.
+// See https://learn.microsoft.com/en-us/typography/opentype/spec/colr
+import std.arena { Arena, Buffer, buffer, push, append }
+import std.io { fatal }
+import std.vec
+import std.utf8 { decode_slice }
+import "glyphs.jhp" { Font, font, word, words, long, store, compound }
+import "draw.jhp" { Point, close, ring }
+import "ligatures.jhp" { Rule, rule, ligatures }
+import "style.jhp" { Style }
+import "truetype.jhp" { encode }
+
+struct Shape { path: []Point, id: i64 }
+struct Drawing {
+    f: *Font, shapes: *vec.Vec(Shape), palette: *vec.Vec(i64)
+    bases: *Buffer, layers: *Buffer, parts: *vec.Vec(i64), rules: *vec.Vec(Rule)
+    plain: [5]i64
+}
+
+fn same(a: []Point, b: []Point) -> bool {
+    if a.len != b.len { return false }
+    for i, v in a {
+        let w = b[i]
+        if v.x != w.x || v.y != w.y || v.on != w.on { return false }
+    }
+    true
+}
+
+// A change of skin tone costs a palette entry, not another set of curves.
+fn outline(d: *Drawing, path: []Point) -> i64 {
+    for shape in vec.view(d.shapes) {
+        if same(shape.path, path) { return shape.id }
+    }
+    let v = vec.new(Point, d.f.mem)
+    vec.append(v, path)
+    vec.append(d.f.p.points, path)
+    close(d.f.p)
+    let id = store(d.f, -1, 1000)
+    vec.push(d.shapes, Shape { path: vec.view(v), id })
+    id
+}
+
+fn color(d: *Drawing, rgb: i64) -> i64 {
+    for i, entry in vec.view(d.palette) {
+        if rgb == entry { return i }
+    }
+    vec.push(d.palette, rgb)
+    d.palette.len - 1
+}
+
+fn layer(d: *Drawing, rgb: i64, path: []Point) {
+    let id = outline(d, path)
+    vec.push(d.parts, id)
+    words(d.layers, [id, color(d, rgb)])
+}
+
+include "emoji_art.jhp"
+
+fn icon(d: *Drawing, text: str) {
+    vec.clear(d.parts)
+    let first = d.layers.len / 4
+    if !draw(d, text) || d.parts.len == 0 { fatal("no drawing for this emoji") }
+    let base = decode_slice(text)
+    let cp = if base.width == text.len { base.code } else { -1 }
+    let id = compound(d.f, cp, vec.view(d.parts))
+    if cp < 0 { vec.push(d.rules, rule(d.f, text, id)) }
+    words(d.bases, [id, first, d.parts.len])
+    // The same silhouette without a COLR record honors text presentation.
+    for i, code in selectors() {
+        if code == cp { d.plain[i] = compound(d.f, -1, vec.view(d.parts)) }
+    }
+}
+
+fn colors(d: *Drawing) {
+    let n = d.bases.len / 6
+    let m = d.layers.len / 4
+    let k = d.palette.len
+    if n > 65535 || m > 65535 || k > 65535 { fatal("color table too large") }
+    let colr = buffer(d.f.mem)
+    words(colr, [0, n])
+    long(colr, 14)
+    long(colr, 14 + d.bases.len)
+    word(colr, m)
+    append(colr, d.bases.data, d.bases.len)
+    append(colr, d.layers.data, d.layers.len)
+    let cpal = buffer(d.f.mem)
+    words(cpal, [0, k, 1, k, 0, 14, 0])
+    for rgb in vec.view(d.palette) {
+        push(cpal, rgb)
+        push(cpal, rgb >> 8)
+        push(cpal, rgb >> 16)
+        push(cpal, 255)
+    }
+    d.f.colr = colr
+    d.f.cpal = cpal
+}
+
+fn selectors() = [0x2615, 0x2695, 0x2728, 0x2764, 0x1f39f]
+
+// Variation sequences use the plain silhouette for VS15. VS16 selects
+// the default painted glyph before matching joined emoji like heart on fire.
+fn variations(d: *Drawing) -> *Buffer {
+    let codes = selectors()
+    let b = buffer(d.f.mem)
+    let defaults = 32 + 4 + 5 * codes.len
+    word(b, 14)
+    long(b, defaults + 4 + 4 * codes.len)
+    long(b, 2)
+    push(b, 0)
+    word(b, 0xfe0e)
+    long(b, 0)
+    long(b, 32)
+    push(b, 0)
+    word(b, 0xfe0f)
+    long(b, defaults)
+    long(b, 0)
+    long(b, codes.len)
+    for i, cp in codes {
+        push(b, cp >> 16)
+        words(b, [cp, d.plain[i]])
+    }
+    long(b, codes.len)
+    for cp in codes { long(b, cp << 8) }
+    b
+}
+
+pub fn emoji(a: *Arena) -> *Font {
+    let f = font(a, zeroed(Style))
+    ring(f.p, 92, -60, 908, 756, 75, 75)
+    store(f, -1, 1000);
+    store(f, 32, 300);
+    // Distinct zero-width components participate only in joined forms.
+    for cp in [0x200d, 0x1f1f0, 0x1f1f7, 0x1f3fb, 0x1f3fc, 0x1f3fd, 0x1f3fe, 0x1f3ff] {
+        store(f, cp, 0);
+    }
+    var d = Drawing {
+        f, shapes: vec.new(Shape, a), palette: vec.new(i64, a), parts: vec.new(i64, a),
+        bases: buffer(a), layers: buffer(a), rules: vec.new(Rule, a), plain: zeroed([5]i64)
+    }
+    for text in ["😀", "😃", "😁", "😂", "😄", "😆", "😊", "😍", "😉", "🙂", "😐", "😮", "🙁", "😭",
+                 "🤔", "😅", "😇", "😎", "😜", "😡", "😢", "😴", "🥳", "🥺",
+                 "❤", "🔥", "❤‍🔥", "🇰🇷", "💻", "🌱", "🐇", "🐰", "☕", "🎟", "✨", "🌒", "🍎", "🍊", "🍐", "⚕"] {
+        icon(&d, text)
+    }
+    for tone in ["", "🏻", "🏼", "🏽", "🏾", "🏿"] {
+        icon(&d, format(a, f"👍{tone}"))
+        for person in ["👩", "👨", "🧑"] {
+            for job in ["", "‍💻", "‍⚕"] {
+                icon(&d, format(a, f"{person}{tone}{job}"))
+            }
+        }
+    }
+    colors(&d)
+    f.uvs = variations(&d)
+    f.gsub = ligatures(f, "rlig", vec.view(d.rules))
+    f
+}
+
+pub fn generate(a: *Arena) -> *Buffer {
+    encode(emoji(a), zeroed(Style))
+}

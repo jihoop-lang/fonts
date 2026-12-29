@@ -4,6 +4,8 @@
 @font-face { font-family: Mono; src: url(JihoopGoriMono-Bold.ttf); font-weight: 700; }
 @font-face { font-family: Mono; src: url(JihoopGoriMono-Italic.ttf); font-style: italic; }
 @font-face { font-family: Mono; src: url(JihoopGoriMono-BoldItalic.ttf); font-weight: 700; font-style: italic; }
+@font-face { font-family: GoriEmoji; src: url(JihoopGoriEmoji-Regular.ttf); }
+@font-face { font-family: GoriMath; src: url(JihoopGoriMath-Regular.ttf); }
 
 * { box-sizing: border-box; }
 :root {
@@ -14,7 +16,7 @@
   --pad: clamp(18px, 4vw, 72px);
   color: var(--ink);
   background: var(--paper);
-  font: 18px/1.45 Gori, sans-serif;
+  font: 18px/1.45 Gori, GoriEmoji;
   font-synthesis: none;
   accent-color: var(--orange);
 }
@@ -109,7 +111,7 @@ textarea {
   min-height: 14em;
   display: block;
   padding: clamp(14px, 2.3vw, 48px);
-  font: clamp(16px, 4.5vw, 26px)/1.45 Mono, monospace;
+  font: clamp(16px, 4.5vw, 26px)/1.45 Mono, GoriEmoji;
   color: inherit;
   caret-color: var(--orange);
   background: transparent;
@@ -118,7 +120,7 @@ textarea {
   tab-size: 4;
 }
 textarea:focus { outline: 2px solid var(--orange); outline-offset: -1px; }
-.tester:has(:is(#regular,#bold):checked) textarea { font-family: Gori, sans-serif; }
+.tester:has(:is(#regular,#bold):checked) textarea { font-family: Gori, GoriEmoji; }
 .tester:has(:is(#bold,#mb,#mbi):checked) textarea { font-weight: 700; }
 .tester:has(:is(#mi,#mbi):checked) textarea { font-style: italic; }
 .tester:has(#s14:checked) textarea { font-size: 14px; }
@@ -128,10 +130,23 @@ textarea:focus { outline: 2px solid var(--orange); outline-offset: -1px; }
 .tester:has(#s70:checked) textarea { font-size: 70px; }
 .tester:has(#ligatures:not(:checked)) textarea { font-variant-ligatures: none; }
 #faces, footer { border-top: 1px solid var(--line); }
-.download { display: grid; margin-top: 2rem; grid-template-columns: 1fr 1fr; column-gap: 6%; }
+.samples, .download { display: grid; margin-top: 2rem; grid-template-columns: 1fr 1fr; column-gap: 6%; }
+.samples article { display: grid; grid-template-rows: auto 1fr; align-items: center; gap: 1rem; }
+.samples h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0;
+  padding-bottom: .6rem;
+  border-bottom: 1px solid var(--line);
+  font-size: clamp(1.1rem, 1.6vw, 1.5rem);
+}
+.samples h3 span { font: 14px Mono; text-transform: uppercase; letter-spacing: .09em; }
+.emoji { font: min(5.2vw, 88px)/1.4 GoriEmoji; text-align: center; }
+.samples math { margin: 0; font: min(4.5vw, 72px) GoriMath; }
 .download a { font-size: clamp(24px, 3vw, 48px); padding: 1rem 0; border-top: 1px solid var(--line); }
 .download a::after { content: "TTF ↓"; float: right; font: 14px Mono; margin-top: .6em; }
-.fixed { font-family: Mono, monospace; }
+.fixed { font-family: Mono; }
 .bold { font-weight: 700; }
 .italic { font-style: italic; }
 footer { font-size: .94rem; flex-wrap: wrap; }
@@ -141,7 +156,10 @@ footer { font-size: .94rem; flex-wrap: wrap; }
   .strap, .proofs h2 { display: flex; font-size: 3.5cqw; }
   .strap span + span, .proofs h2 span { font-size: 2.3cqw; }
   h1 { height: 35cqw; }
-  .proofs, .download { grid-template-columns: 1fr; }
+  .proofs, .samples, .download { grid-template-columns: 1fr; }
+  .samples { row-gap: 1.5rem; }
+  .emoji { font-size: min(11vw, 70px); }
+  .samples math { font-size: min(10vw, 60px); }
   .proofs article { height: 58cqw; padding: 5cqw; }
   .proofs h2 { padding-bottom: 2.3cqw; }
   pre { margin-top: 4cqw; font-size: 4.7cqw; }

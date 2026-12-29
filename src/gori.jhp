@@ -7,12 +7,16 @@ import "upper.jhp" { upper }
 import "digits.jhp" { digit }
 import "symbols.jhp" { punctuation, extras }
 import "operators.jhp" { operators }
-import "accents.jhp" { accents }
+import "accents.jhp" { accents, combining_acute }
 import "latin.jhp" { latin }
 import "quotes.jhp" { quotes }
-import "signs.jhp" { signs }
+import "signs.jhp" { signs, indices }
 import "hangul.jhp" { add_hangul }
 import "old_jamo.jhp" { old_jamo }
+import "terminal.jhp" { terminal }
+import "greek.jhp" { greek }
+import "notation.jhp" { notation }
+import "pictographs.jhp" { pictographs }
 import "truetype.jhp" { encode }
 
 fn missing(f: *Font) {
@@ -50,6 +54,12 @@ pub fn draw(a: *Arena, style: Style) -> *Font {
     old_jamo(f)
     if style.mono { f.gsub = operators(f) }
     add_hangul(f)
+    terminal(f)
+    greek(f)
+    indices(f)
+    notation(f)
+    combining_acute(f)
+    pictographs(f)
     f
 }
 

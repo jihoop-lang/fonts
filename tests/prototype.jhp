@@ -3,47 +3,41 @@ import std.task { Context, read }
 import std.string { view }
 import std.testing { expect, expect_equal }
 import std.text { contains, starts_with }
-import "../src/gori.jhp" { generate }
+import "../src/gori.jhp" { draw, generate }
+import "../testing/truetype.jhp" { field, table, section, check_cmaps }
 import "../src/license.jhp" as license
 import "../src/style.jhp" { styles, path }
 
-// Recreate all six supplied faces byte for byte from the drawings.
+// Recreate all six supplied text faces byte for byte from the drawings.
 pub fn test_specimen(ctx: *Context) {
     for style in styles() {
         let saved = read(ctx, path(ctx.mem, style))
         let built = generate(ctx.mem, style)
         expect(saved == str(view(built)))
+        expect_equal(field(table(saved, "OS/2"), 94), 2) // kerning pairs or operator ligatures
     }
-}
-
-fn field(data: str, at: i64) -> i64 {
-    if at < 0 || at >= data.len || at + 1 >= data.len { return 0 }
-    (data[at] as i64 << 8) | data[at + 1] as i64
-}
-
-fn section(data: str, start: i64, end: i64) -> str {
-    if start < 0 || end < start || end > data.len { return "" }
-    data[start..end]
 }
 
 // Follow the offsets a font reader uses, including the record's name ID.
 fn name_record(font: str, id: i64) -> str {
-    for i in 0..field(font, 4) {
-        let entry = 12 + 16 * i
-        if section(font, entry, entry + 4) != "name" { continue }
-        let offset = (field(font, entry + 8) << 16) | field(font, entry + 10)
-        if offset < 0 || offset > font.len { return "" }
-        let table = font[offset..]
-        for j in 0..field(table, 2) {
-            let record = 6 + 12 * j
-            if field(table, record + 6) != id { continue }
-            expect_equal(field(table, record), 3)
-            expect_equal(field(table, record + 2), 1)
-            let start = field(table, 4) + field(table, record + 10)
-            return section(table, start, start + field(table, record + 8))
-        }
+    let names = table(font, "name")
+    for j in 0..field(names, 2) {
+        let record = 6 + 12 * j
+        if field(names, record + 6) != id { continue }
+        expect_equal(field(names, record), 3)
+        expect_equal(field(names, record + 2), 1)
+        let start = field(names, 4) + field(names, record + 10)
+        return section(names, start, start + field(names, record + 8))
     }
     ""
+}
+
+// Both Unicode and Windows readers find every drawing in the saved faces.
+pub fn test_characters(ctx: *Context) {
+    for style in styles() {
+        let f = draw(ctx.mem, style)
+        check_cmaps(f, table(read(ctx, path(ctx.mem, style)), "cmap"))
+    }
 }
 
 fn encoded(ctx: *Context, text: str) -> str {
@@ -52,16 +46,19 @@ fn encoded(ctx: *Context, text: str) -> str {
     str(view(bytes))
 }
 
+fn check_license(ctx: *Context, font: str, terms: str) {
+    expect(name_record(font, 0) == encoded(ctx, license.copyright()))
+    expect(name_record(font, 13) == terms)
+    expect(name_record(font, 14) == encoded(ctx, license.url()))
+}
+
 // Each TTF carries the copyright, the complete distributed OFL and its URL.
 pub fn test_license(ctx: *Context) {
     let notice = read(ctx, "OFL.txt")
     expect(starts_with(notice, license.copyright()))
     expect(contains(notice, "SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007"))
     let terms = encoded(ctx, notice)
-    for style in styles() {
-        let font = read(ctx, path(ctx.mem, style))
-        expect(name_record(font, 0) == encoded(ctx, license.copyright()))
-        expect(name_record(font, 13) == terms)
-        expect(name_record(font, 14) == encoded(ctx, license.url()))
-    }
+    for style in styles() { check_license(ctx, read(ctx, path(ctx.mem, style)), terms) }
+    check_license(ctx, read(ctx, "specimen/JihoopGoriEmoji-Regular.ttf"), terms)
+    check_license(ctx, read(ctx, "specimen/JihoopGoriMath-Regular.ttf"), terms)
 }

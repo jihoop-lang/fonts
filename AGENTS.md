@@ -109,9 +109,11 @@ in Jihoop. Gori and Gori Mono share positioned jamo across modern syllables.
 Keep Mono Latin glyphs one cell wide, Hangul and operator pairs two cells
 wide, and Hangul upright in the two italic faces.
 
-Run `jihoop build --offline` to regenerate all six TTF files and `OFL.txt`.
+Run `jihoop build --offline` to regenerate all eight TTF files and `OFL.txt`.
 Run `jihoop test prototype/specimen prototype/license` to verify the saved
 family and the embedded notices. Use
 `jihoop test family/spacing`, `family/hangul`, `family/latin` or
-`family/checksum` for the relevant design check. Inspect the result in
-`specimen/index.html`. Keep `OFL.txt` alongside the TTFs in GUI bundles.
+`family/checksum` for the relevant design check. Run `jihoop test emoji math`
+for the color layers, sequences and math layout. Inspect the result in
+`specimen/index.html`. Use `jihoop build web --offline` with `woff2_compress`
+to prepare WOFF2 files. Keep `OFL.txt` alongside bundled fonts.

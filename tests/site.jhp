@@ -2,7 +2,13 @@ import std.task { Context, read }
 import std.testing { expect }
 import std.text { contains }
 import "../src/site.jhp" { assemble }
-import "../src/style.jhp" { styles, path, postscript }
+import "../src/style.jhp" { styles, postscript }
+
+fn check_font(ctx: *Context, html: str, css: str, dir: str, name: str) {
+    expect(contains(html, format(ctx.mem, f"href=\"{name}.ttf\" download")))
+    expect(contains(css, format(ctx.mem, f"url({name}.ttf)")))
+    expect(read(ctx, format(ctx.mem, f"{dir}/{name}.ttf")) == read(ctx, format(ctx.mem, f"specimen/{name}.ttf")))
+}
 
 // The published tester works under /fonts/ with local downloads and licenses.
 pub fn test_tester(ctx: *Context) {
@@ -14,15 +20,15 @@ pub fn test_tester(ctx: *Context) {
     expect(contains(html, `id="faces"`))
     expect(contains(html, `href="specimen.css"`))
     expect(contains(html, `href="OFL.txt"`))
+    expect(contains(html, `<div class="emoji">`) && contains(html, "👩🏽‍💻"))
+    expect(contains(html, `<math display="block">`) && contains(html, "<mfrac>"))
     expect(!contains(html, "../"))
     expect(read(ctx, format(ctx.mem, f"{dir}/preview.png")) == read(ctx, "specimen/preview.png"))
     for name in ["OFL.txt", "LICENSE"] {
         expect(read(ctx, format(ctx.mem, f"{dir}/{name}")) == read(ctx, name))
     }
-    for style in styles() {
-        let name = postscript(ctx.mem, style)
-        expect(contains(html, format(ctx.mem, f"href=\"{name}.ttf\"")))
-        expect(contains(css, format(ctx.mem, f"url({name}.ttf)")))
-        expect(read(ctx, format(ctx.mem, f"{dir}/{name}.ttf")) == read(ctx, path(ctx.mem, style)))
+    for style in styles() { check_font(ctx, html, css, dir, postscript(ctx.mem, style)) }
+    for name in ["JihoopGoriEmoji-Regular", "JihoopGoriMath-Regular"] {
+        check_font(ctx, html, css, dir, name)
     }
 }

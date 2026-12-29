@@ -1,0 +1,453 @@
+// The basic Greek alphabet for identifiers and mathematical notation.
+// Shared capitals take the same contours and spacing as the Latin face.
+import std.io { fatal }
+import "draw.jhp" { Pen, pt, q, turn, close, cut, box, ring, poly, pick, width, slant }
+import "glyphs.jhp" { Font, map, store }
+import "style.jhp" { CELL }
+import "symbols.jhp" { micro }
+import "upper.jhp" { upper }
+import "lower.jhp" { lower }
+
+fn equivalent(cp: i64) -> u8 {
+    for i, c in [0x391,0x392,0x395,0x396,0x397,0x399,0x39a,0x39c,0x39d,0x39f,0x3a1,0x3a4,0x3a5,0x3a7] {
+        if cp == c { return "ABEZHIKMNOPTYX"[i] }
+    }
+    if cp == 0x3bf { return 'o' }
+    0
+}
+
+fn omega(p: *Pen) -> i64 {
+    let m = width(p, 360, 290)
+    let w = pick(p, 92, 127)
+    let h = pick(p, 80, 111)
+    let l = width(p, 55, 34)
+    let r = 2*m - l
+    let a = m - pick(p, 61, 55)
+    let b = 2*m - a
+    pt(p, l, 0)
+    pt(p, l, h)
+    pt(p, a - 68, h)
+    q(p, l, 154, l, 367)
+    turn(p, l, 727, m, 727)
+    turn(p, r, 727, r, 367)
+    q(p, r, 154, b + 68, h)
+    pt(p, r, h)
+    pt(p, r, 0)
+    pt(p, b, 0)
+    pt(p, b, h + 27)
+    q(p, r-w, 178, r-w, 367)
+    turn(p, r-w, 727-h, m, 727-h)
+    turn(p, l+w, 727-h, l+w, 367)
+    q(p, l+w, 178, a, h + 27)
+    pt(p, a, 0)
+    close(p)
+    2*m
+}
+
+// Psi and phi leave space for the central upright even in bold Mono.
+fn fork(p: *Pen, capital: bool, phi: bool) -> i64 {
+    let m = width(p, if capital { 361 } else { 337 }, 290)
+    let l = width(p, 55, 32)
+    let r = 2*m - l
+    let w = if p.mono { pick(p, 79, 105) } else { pick(p, 88, 121) }
+    let h = pick(p, 78, 109)
+    let b = if capital { 68 } else { -10 }
+    let t = if capital { 716 } else { 540 }
+    let y = b + 260
+    if phi {
+        ring(p, l, b, r, if capital { 648 } else { 550 }, w, h)
+    } else {
+        pt(p, l, t)
+        pt(p, l+w, t)
+        pt(p, l+w, y)
+        turn(p, l+w, b+h, m, b+h)
+        turn(p, r-w, b+h, r-w, y)
+        pt(p, r-w, t)
+        pt(p, r, t)
+        pt(p, r, y)
+        turn(p, r, b, m, b)
+        turn(p, l, b, l, y)
+        close(p)
+    }
+    box(p, m-w/2, if capital { 0 } else { -211 }, m+w/2, if capital { 716 } else { 756 })
+    2*m
+}
+
+fn capital(p: *Pen, cp: i64) -> i64 {
+    let w = pick(p, 92, 132)
+    let h = pick(p, 80, 113)
+    if cp == 0x393 {
+        box(p, 72, 0, 72+w, 716)
+        box(p, 72, 716-h, 545, 716)
+    } else if cp == 0x394 || cp == 0x39b {
+        let m = width(p, 328, 290)
+        let d = pick(p, 56, 79)
+        let foot = 22 + w + 8
+        let y = pick(p, 608, 566)
+        if cp == 0x394 {
+            poly(p, [[22,0],[m-d,716],[m+d,716],[2*m-22,0]])
+            let x = foot + pick(p, 25, 28)
+            pt(p, x, h)
+            pt(p, m, y)
+            pt(p, 2*m-x, h)
+            cut(p)
+        } else {
+            poly(p, [[22,0],[m-d,716],[m+d,716],[2*m-22,0],[2*m-foot,0],[m,y],[foot,0]])
+        }
+        return 2*m
+    } else if cp == 0x398 {
+        let advance = upper(p, 'O')
+        let x = width(p, 201, 172)
+        box(p, x, 358-h/2, advance-x, 358+h/2)
+        return advance
+    } else if cp == 0x39e {
+        box(p, 43, 0, 537, h)
+        box(p, 99, 358-h/2, 481, 358+h/2)
+        box(p, 43, 716-h, 537, 716)
+    } else if cp == 0x3a0 {
+        let a = width(p, 712, CELL)
+        let l = width(p, 78, 64)
+        box(p, l, 0, l+w, 716)
+        box(p, a-l-w, 0, a-l, 716)
+        box(p, l, 716-h, a-l, 716)
+        return a
+    } else if cp == 0x3a3 {
+        let a = width(p, 621, CELL)
+        let x = pick(p, 301, 320)
+        poly(p, [[46,0],[46,h-10],[x-52,359],[46,726-h],[46,716],
+                 [a-45,716],[a-45,716-h],[46+w+15,716-h],[x+w/2,391],
+                 [x+w/2,327],[46+w+15,h],[a-45,h],[a-45,0]])
+        return a
+    } else if cp == 0x3a6 || cp == 0x3a8 { return fork(p, true, cp == 0x3a6) }
+    else if cp == 0x3a9 { return omega(p) }
+    else { fatal("unknown Greek capital") }
+    CELL
+}
+
+fn alpha(p: *Pen) -> i64 {
+    let a = width(p, 626, CELL)
+    let w = pick(p, 88, 120)
+    let h = pick(p, 77, 108)
+    let r = a - 108
+    let x = r - w
+    pt(p, r, 283)
+    q(p, r - 34, -10, 243, -10)
+    turn(p, 40, -10, 40, 270)
+    turn(p, 40, 550, 247, 550)
+    q(p, r - 35, 550, r, 283)
+    close(p)
+    pt(p, x + 14, 283)
+    q(p, x - 5, 550-h, 245, 550-h)
+    turn(p, 40+w, 550-h, 40+w, 270)
+    turn(p, 40+w, h-10, 245, h-10)
+    q(p, x - 12, h-10, x + 14, 283)
+    cut(p)
+    pt(p, r-34, 540)
+    pt(p, a-24, 540)
+    pt(p, r+1, 259)
+    q(p, r-5, h, a-17, h)
+    pt(p, a-24, -4)
+    q(p, x+8, -18, x, 235)
+    close(p)
+    a
+}
+
+fn beta(p: *Pen) -> i64 {
+    let w = pick(p, 88, 124)
+    let h = pick(p, 76, 106)
+    let l = 64
+    let x = l+w
+    let y = 383-h/2
+    pt(p, l, -212)
+    pt(p, l, 522)
+    turn(p, l, 766, 291, 766)
+    turn(p, 510, 766, 510, 570)
+    q(p, 510, 452, 406, 400)
+    q(p, 544, 363, 544, 218)
+    turn(p, 544, -10, 304, -10)
+    q(p, x+53, -10, x, 48)
+    pt(p, x, -212)
+    close(p)
+    pt(p, x, 149)
+    q(p, x+44, h-10, 297, h-10)
+    turn(p, 544-w, h-10, 544-w, 213)
+    turn(p, 544-w, y, 304, y)
+    pt(p, 241, y)
+    pt(p, 241, y+h)
+    pt(p, 291, y+h)
+    turn(p, 510-w, y+h, 510-w, 570)
+    turn(p, 510-w, 766-h, 291, 766-h)
+    turn(p, x, 766-h, x, 519)
+    cut(p)
+    CELL
+}
+
+// The lunate form shares the horizontal bar of epsilon, omitting the waist.
+fn epsilon(p: *Pen, lunate: bool) -> i64 {
+    let a = width(p, 530, CELL)
+    let m = a / 2
+    let w = pick(p, 88, 124)
+    let h = pick(p, 76, 104)
+    let l = m-223
+    let r = m+224
+    let y = 273 - h/2
+    pt(p, r, 462)
+    pt(p, r-w+16, 462-h*2/3)
+    q(p, m+83, 550-h, m+12, 550-h)
+    if lunate { q(p, l+w+21, 550-h, l+w, y+h) }
+    else {
+        turn(p, l+w+15, 550-h, l+w+15, 392)
+        turn(p, l+w+15, y+h, m+5, y+h)
+    }
+    pt(p, r-66, y+h)
+    pt(p, r-66, y)
+    if lunate { pt(p, l+w, y); q(p, l+w+19, h-10, m+15, h-10) }
+    else {
+        pt(p, m, y)
+        turn(p, l+w, y, l+w, 154)
+        turn(p, l+w, h-10, m+15, h-10)
+    }
+    q(p, m+102, h-10, r-w+16, 75+h*2/3)
+    pt(p, r+6, 75)
+    q(p, m+138, -10, m+8, -10)
+    if lunate {
+        turn(p, l, -10, l, 270)
+        turn(p, l, 550, m+11, 550)
+    } else {
+        turn(p, l, -10, l, 151)
+        q(p, l, 245, l+95, 277)
+        q(p, l+15, 309, l+15, 392)
+        turn(p, l+15, 550, m+11, 550)
+    }
+    q(p, m+155, 550, r, 462)
+    close(p)
+    a
+}
+
+fn tail(p: *Pen, cp: i64) -> i64 {
+    let a = width(p, 511, CELL)
+    let l = a/2 - 211
+    let r = a/2 + 211
+    let w = pick(p, 88, 120)
+    let h = pick(p, 77, 107)
+    let x = l + w
+    let sigma = cp == 0x3c2
+    let zeta = cp == 0x3b6
+    pt(p, r-38, 8)
+    q(p, r+18, -61, r-55, -208)
+    pt(p, r-55-w, -208)
+    q(p, r-73, -79, r-143, -50)
+    pt(p, l+145, 5)
+    q(p, l, 49, l, 221)
+    if zeta {
+        q(p, l, 424, r-139, 677)
+        pt(p, l+50, 677)
+        pt(p, l+50, 756)
+        pt(p, r, 756)
+        pt(p, r, 686)
+        q(p, x, 410, x, 232)
+    } else if sigma {
+        turn(p, l, 550, l+244, 550)
+        q(p, r-65, 550, r+21, 473)
+        pt(p, r+17-w*2/3, 473-h*2/3)
+        q(p, r-92, 550-h, l+249, 550-h)
+        turn(p, x, 550-h, x, 245)
+    } else {
+        q(p, l, 336, l+122, 388)
+        q(p, l+31, 432, l+31, 540)
+        q(p, l+31, 625, l+106, 677)
+        pt(p, l+33, 677)
+        pt(p, l+33, 756)
+        pt(p, r, 756)
+        pt(p, r, 756-h)
+        pt(p, l+261, 756-h)
+        turn(p, x+31, 756-h, x+31, 552)
+        turn(p, x+31, 391+h/2, l+259, 391+h/2)
+        pt(p, r-40, 391+h/2)
+        pt(p, r-40, 391-h/2)
+        pt(p, l+243, 391-h/2)
+        turn(p, x, 391-h/2, x, 226)
+    }
+    q(p, x, 122, l+183, 75)
+    pt(p, r-127, 47)
+    q(p, r-62, 30, r-38, 8)
+    close(p)
+    a
+}
+
+fn small_omega(p: *Pen) -> i64 {
+    let m = width(p, 381, 290)
+    let l = width(p, 46, 29)
+    let r = 2*m-l
+    let w = width(p, pick(p, 88, 124), pick(p, 78, 102))
+    let h = pick(p, 76, 102)
+    let x = (l+m)/2
+    let u = 2*m-x
+    pt(p, l+64, 540)
+    pt(p, l+64+w, 540)
+    q(p, l+w, 392, l+w, 224)
+    turn(p, l+w, h-10, x, h-10)
+    turn(p, m-w/2, h-10, m-w/2, 209)
+    pt(p, m-w/2, 410)
+    pt(p, m+w/2, 410)
+    pt(p, m+w/2, 209)
+    turn(p, m+w/2, h-10, u, h-10)
+    turn(p, r-w, h-10, r-w, 224)
+    q(p, r-w, 392, r-64-w, 540)
+    pt(p, r-64, 540)
+    q(p, r, 394, r, 228)
+    turn(p, r, -10, u+7, -10)
+    q(p, m+37, -10, m, 75)
+    q(p, m-37, -10, x-7, -10)
+    turn(p, l, -10, l, 228)
+    q(p, l, 394, l+64, 540)
+    close(p)
+    2*m
+}
+
+fn small(p: *Pen, cp: i64) -> i64 {
+    let w = pick(p, 88, 124)
+    let h = pick(p, 77, 107)
+    if cp == 0x3b1 { return alpha(p) }
+    if cp == 0x3b2 { return beta(p) }
+    if cp == 0x3b3 {
+        pt(p, 22, 540)
+        pt(p, 31+w, 540)
+        q(p, 259, 275, 292, 123)
+        q(p, 425, 427, 463, 540)
+        pt(p, 463+w-19, 540)
+        q(p, 483, 318, 290+w/2, -8)
+        pt(p, 290+w/2, -212)
+        pt(p, 290-w/2, -212)
+        pt(p, 290-w/2, -2)
+        q(p, 176, 285, 22, 540)
+        close(p)
+    } else if cp == 0x3b4 {
+        ring(p, 42, -10, 538, 515, w, h)
+        pt(p, 538, 251)
+        q(p, 538, 432, 339, 540)
+        q(p, 210, 613, 210, 642)
+        q(p, 210, 690, 301, 690)
+        q(p, 392, 690, 474, 646)
+        pt(p, 495, 720)
+        q(p, 428, 766, 312, 766)
+        turn(p, 210-w, 766, 210-w, 641)
+        q(p, 210-w, 557, 251, 479)
+        pt(p, 366, 410)
+        q(p, 538-w, 356, 538-w, 251)
+        close(p)
+    } else if cp == 0x3b5 || cp == 0x3f5 { return epsilon(p, cp == 0x3f5) }
+    else if cp == 0x3b6 || cp == 0x3be || cp == 0x3c2 { return tail(p, cp) }
+    else if cp == 0x3b7 {
+        let a = lower(p, 'n')
+        for i in 0..p.points.len {
+            let v = p.points.data + i
+            if v.x > a/2 && v.y == 0 { v.y = -212 }
+        }
+        return a
+    } else if cp == 0x3b8 {
+        ring(p, 47, -10, 533, 766, w, h)
+        box(p, 94, 375-h/2, 486, 375+h/2)
+    } else if cp == 0x3b9 || cp == 0x3c4 {
+        let a = width(p, if cp == 0x3b9 { 304 } else { 510 }, CELL)
+        let l = a/2 - w/2 - 30
+        let x = l+w
+        let r = x+94
+        pt(p, l, 540)
+        pt(p, x, 540)
+        pt(p, x, 158)
+        q(p, x, h-6, r, h)
+        pt(p, r-12, 0)
+        q(p, l, -21, l, 154)
+        close(p)
+        if cp == 0x3c4 { box(p, 31, 540-h, a-31, 540) }
+        return a
+    } else if cp == 0x3ba {
+        box(p, 66, 0, 66+w, 540)
+        poly(p, [[113,248],[427,540],[536,540],[299,316],[553,0],
+                 [540-w,0],[299-w*2/3,251],[113,135]])
+    } else if cp == 0x3bb {
+        pt(p, 24, 0)
+        pt(p, 226, 481)
+        pt(p, 172, 608)
+        q(p, 143, 687, 62, 676)
+        pt(p, 72, 756)
+        q(p, 209+w/2, 767, 178+w, 635)
+        pt(p, 563, 0)
+        pt(p, 550-w, 0)
+        pt(p, 287, 371)
+        pt(p, 32+w, 0)
+        close(p)
+    } else if cp == 0x3bc { return micro(p) }
+    else if cp == 0x3bd { return lower(p, 'v') }
+    else if cp == 0x3c0 {
+        box(p, 24, 540-h, 556, 540)
+        for x in [122, 458-w] { box(p, x, 0, x+w, 500) }
+    } else if cp == 0x3c1 {
+        ring(p, 52, -10, 538, 550, w, h)
+        box(p, 52, -212, 52+w, 276)
+    } else if cp == 0x3c3 {
+        ring(p, 36, -10, 518, 540, w, h)
+        box(p, 269, 540-h, 562, 540)
+    } else if cp == 0x3c5 {
+        pt(p, 62, 540)
+        pt(p, 62+w, 540)
+        pt(p, 62+w, 216)
+        turn(p, 62+w, h-10, 289, h-10)
+        turn(p, 520-w, h-10, 520-w, 274)
+        q(p, 520-w, 443, 474-w, 540)
+        pt(p, 480, 540)
+        q(p, 520, 421, 520, 273)
+        turn(p, 520, -10, 285, -10)
+        turn(p, 62, -10, 62, 213)
+        close(p)
+    } else if cp == 0x3c6 {
+        // Open phi, with the counter closed above its descending stem.
+        let x = 290-w/2
+        let u = 290+w/2
+        let d = pick(p, 79, 103)
+        pt(p, 169, 535)
+        pt(p, 169+d/2, 535-h)
+        q(p, 32+d, 414, 32+d, 270)
+        turn(p, 32+d, h-5, 290, h-5)
+        turn(p, 548-d, h-5, 548-d, 275)
+        q(p, 548-d, 550-h, 391, 550-h)
+        q(p, u, 550-h, u, 346)
+        pt(p, u, -212)
+        pt(p, x, -212)
+        pt(p, x, 330)
+        turn(p, x, 550, 391, 550)
+        turn(p, 548, 550, 548, 272)
+        turn(p, 548, -10, 290, -10)
+        turn(p, 32, -10, 32, 270)
+        q(p, 32, 470, 169, 535)
+        close(p)
+    } else if cp == 0x3c7 {
+        poly(p, [[28,540],[39+w,540],[552,-212],[541-w,-212]])
+        poly(p, [[552,540],[545-w,540],[28,-212],[35+w,-212]])
+    } else if cp == 0x3c8 || cp == 0x3d5 { return fork(p, false, cp == 0x3d5) }
+    else if cp == 0x3c9 { return small_omega(p) }
+    else { fatal("unknown Greek letter") }
+    CELL
+}
+
+pub fn greek_letter(p: *Pen, cp: i64) -> i64 {
+    let c = equivalent(cp)
+    if c == 'o' { return lower(p, c) }
+    if c != 0 { return upper(p, c) }
+    if cp <= 0x3a9 { return capital(p, cp) }
+    small(p, cp)
+}
+
+pub fn greek(f: *Font) {
+    for cp in 0x391..0x3f6 {
+        if cp == 0x3a2 || (cp > 0x3a9 && cp < 0x3b1) { continue }
+        if cp > 0x3c9 && cp != 0x3d5 && cp != 0x3f5 { continue }
+        if cp == 0x3bc { continue } // already shared with the micro sign
+        let latin = equivalent(cp)
+        if latin != 0 { map(f, cp, f.ids[latin as i64]); continue }
+        let advance = greek_letter(f.p, cp)
+        if f.p.italic { slant(f.p) }
+        store(f, cp, advance);
+    }
+}

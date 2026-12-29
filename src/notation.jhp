@@ -1,0 +1,418 @@
+// Common text and proof notation. Operators share the mathematical axis
+// of the ASCII signs. They stay upright in the italic faces.
+import std.io { fatal }
+import "draw.jhp" { Pen, pt, q, turn, close, cut, poly, box, ring, oval, mirror, pick, width, slant }
+import "glyphs.jhp" { Font, store }
+import "style.jhp" { CELL }
+import "symbols.jhp" { wave }
+
+const AXIS = 304
+
+fn arrows(f: *Font) {
+    let p = f.p
+    let d = pick(p, 32, 43)
+    let y = AXIS
+    let l = 37
+    let span = width(p, 983, CELL)
+    let reach = width(p, 235, 148)
+    let tip = span-l
+    let bevel = d*3/2
+    poly(p, [[l,y+d/2],[l+reach,y+reach+d/2],[l+reach+bevel,y+reach-d],
+             [l+3*d,y+d],[tip-3*d,y+d],[tip-reach-bevel,y+reach-d],
+             [tip-reach,y+reach+d/2],[tip,y+d/2],[tip,y-d/2],
+             [tip-reach,y-reach-d/2],[tip-reach-bevel,y-reach+d],
+             [tip-3*d,y-d],[l+3*d,y-d],[l+reach+bevel,y-reach+d],
+             [l+reach,y-reach-d/2],[l,y-d/2]])
+    store(f, 0x2194, span);
+    for cp in [0x21a6, 0x27f5, 0x27f6, 0x27fc] {
+        let long = cp != 0x21a6
+        let a = width(p, if long { 1180 } else { 864 }, CELL)
+        let tip = a - l
+        let h = width(p, 236, if long { 143 } else { 184 })
+        let x = tip - h
+        poly(p, [[l,y+d],[tip-3*d,y+d],[x-bevel,y+h-d],[x,y+h+d/2],
+                 [tip,y+d/2],[tip,y-d/2],[x,y-h-d/2],[x-bevel,y-h+d],[tip-3*d,y-d],[l,y-d]])
+        if cp == 0x21a6 || cp == 0x27fc { box(p, l, y-171, l+2*d, y+171) }
+        if cp == 0x27f5 { mirror(p, a) }
+        store(f, cp, a);
+    }
+    let a = width(p, 864, CELL)
+    let r = a-l
+    let x = r-width(p, 254, 222)
+    let mid = r-2*d-bevel
+    let gap = 83
+    let rise = r-x
+    poly(p, [[r,y+d/2],[x,y+rise+d/2],[x-bevel,y+rise-d],[mid-gap,y+gap+d],
+             [l,y+gap+d],[l,y+gap-d],[mid-gap+2*d,y+gap-d],[mid+d,y],
+             [mid-gap+2*d,y-gap+d],[l,y-gap+d],[l,y-gap-d],[mid-gap,y-gap-d],
+             [x-bevel,y-rise+d],[x,y-rise-d/2],[r,y-d/2]])
+    store(f, 0x21d2, a);
+    let k = pick(p, 29, 38)
+    for center in [y-161, y+161] {
+        poly(p, [[l,center+k],[r-3*k,center+k],[r-153,center+98],[r-111,center+140],
+                 [r+14,center],[r-111,center-140],[r-153,center-98],[r-3*k,center-k],[l,center-k]])
+    }
+    store(f, 0x21c9, a);
+}
+
+fn relations(f: *Font) {
+    let p = f.p
+    let d = pick(p, 37, 49)
+    let y = AXIS
+    let l = 53
+    let r = 527
+    for cp in [0x2243, 0x2245] {
+        let n = if cp == 0x2243 { 1 } else { 2 }
+        let b = y - 84*n - 24
+        wave(p, b + 168*n + 50)
+        for i in 0..n {
+            let t = b + 168*i
+            box(p, l, t-d, r, t+d)
+        }
+        store(f, cp, CELL);
+    }
+    // The sign for membership has a central bar inside its open bowl.
+    for cp in [0x2208, 0x2286] {
+        let t = if cp == 0x2208 { 565 } else { 619 }
+        let b = if cp == 0x2208 { 43 } else { 143 }
+        let m = (t+b)/2
+        pt(p, r, t)
+        pt(p, 309, t)
+        turn(p, l, t, l, m)
+        turn(p, l, b, 309, b)
+        pt(p, r, b)
+        pt(p, r, b+2*d)
+        pt(p, 309, b+2*d)
+        turn(p, l+2*d, b+2*d, l+2*d, m)
+        turn(p, l+2*d, t-2*d, 309, t-2*d)
+        pt(p, r, t-2*d)
+        close(p)
+        let bar = if cp == 0x2208 { m } else { -6 }
+        box(p, l, bar-d, r, bar+d)
+        store(f, cp, CELL);
+    }
+    for cp in [0x22a3, 0x22a4, 0x22a5] {
+        if cp == 0x22a3 {
+            box(p, l, y-d, r, y+d)
+            box(p, r-2*d, y-250, r, y+250)
+        } else {
+            let b = if cp == 0x22a4 { y+250-2*d } else { y-250 }
+            box(p, 290-d, y-250, 290+d, y+250)
+            box(p, l, b, r, b+2*d)
+        }
+        store(f, cp, CELL);
+    }
+    let w = 2*d + 13
+    poly(p, [[39,636],[39+w,636],[541,-28],[541-w,-28]])
+    store(f, 0x2216, CELL);
+    poly(p, [[28,659],[28+w,659],[290,75],[552-w,659],[552,659],[336,-48],[244,-48]])
+    box(p, 157, 384-d, 423, 384+d)
+    store(f, 0x2200, CELL);
+}
+
+fn products(f: *Font) {
+    let p = f.p
+    let y = AXIS
+    let m = width(p, 363, 290)
+    let r = width(p, 320, 262)
+    let w = width(p, pick(p, 65, 85), pick(p, 57, 76))
+    for cp in [0x2295, 0x2297] {
+        ring(p, m-r, y-r, m+r, y+r, w, w)
+        let h = w/2
+        let u = r-h
+        if cp == 0x2295 {
+            box(p, m-u, y-h, m+u, y+h)
+            box(p, m-h, y-u, m+h, y+u)
+        } else {
+            let a = u*71/100
+            let d = w*36/100
+            for s in [-1, 1] {
+                poly(p, [[m-a-d,y+s*(a-d)],[m-a+d,y+s*(a+d)],
+                         [m+a+d,y+s*(-a+d)],[m+a-d,y+s*(-a-d)]])
+            }
+        }
+        store(f, cp, 2*m);
+    }
+    let a = width(p, 422, CELL)
+    let x = a/2
+    let d = pick(p, 62, 79)
+    ring(p, x-156, y-156, x+156, y+156, d, d)
+    store(f, 0x2218, a);
+    for cp in [0x2219, 0x22c5, 0x22ef] {
+        let count = if cp == 0x22ef { 3 } else { 1 }
+        let rad = if cp == 0x2219 { pick(p, 98, 115) } else { pick(p, 59, 72) }
+        let step = width(p, 273, 189)
+        let advance = width(p, count * step, CELL)
+        for i in 0..count {
+            let center = advance/2 + (i-count/2)*step
+            oval(p, center-rad, y-rad, center+rad, y+rad)
+            close(p)
+        }
+        store(f, cp, advance);
+    }
+    let h = pick(p, 33, 45)
+    for s in [-1, 1] {
+        poly(p, [[100-h/2,y+s*(110-h)],[100+h/2,y+s*(110+h)],
+                 [480+h/2,y-s*(110-h)],[480-h/2,y-s*(110+h)]])
+    }
+    box(p, 290-h, y-218, 290+h, y+218)
+    store(f, 0x2217, CELL);
+    let prime = width(p, 288, CELL)
+    let c = prime/2
+    poly(p, [[c-101,459],[c-28,716],[c+44+h*2,716],[c-101+h*2,459]])
+    store(f, 0x2032, prime);
+}
+
+// Upright inline operators. Tall limits can reuse these outlines with
+// their own proportions and spacing, without enlarging Greek capitals.
+fn logic(p: *Pen, cp: i64, tall: bool) -> i64 {
+    let m = if tall { width(p, 377, 290) } else { 290 }
+    let h = if tall { 400 } else { 263 }
+    let s = if cp == 0x2228 || cp == 0x222a || cp == 0x22c1 || cp == 0x22c3 { -1 } else { 1 }
+    let t = AXIS + s*h
+    let b = AXIS - s*h
+    let w = if tall { pick(p, 88, 118) } else { pick(p, 78, 104) }
+    if cp == 0x2227 || cp == 0x2228 || cp == 0x22c0 || cp == 0x22c1 {
+        let d = w/2+6
+        let l = 32
+        let r = 2*m-l
+        let tip = if tall { pick(p, 146, 197) } else { pick(p, 95, 128) }
+        poly(p, [[l,b],[m-d,t],[m+d,t],[r,b],[r-w-6,b],[m,t-s*tip],[l+w+6,b]])
+    } else {
+        let l = 54
+        let r = 2*m-l
+        let y = t-s*(m-l)
+        pt(p, l, b)
+        pt(p, l, y)
+        turn(p, l, t, m, t)
+        turn(p, r, t, r, y)
+        pt(p, r, b)
+        pt(p, r-w, b)
+        pt(p, r-w, y)
+        turn(p, r-w, t-s*w, m, t-s*w)
+        turn(p, l+w, t-s*w, l+w, y)
+        pt(p, l+w, b)
+        close(p)
+    }
+    2*m
+}
+
+pub fn large_operator(p: *Pen, cp: i64) -> i64 {
+    if cp >= 0x22c0 && cp <= 0x22c3 { return logic(p, cp, true) }
+    let a = width(p, 753, CELL)
+    let t = AXIS + 400
+    let b = AXIS - 400
+    let w = pick(p, 86, 115)
+    if cp == 0x2211 {
+        let x = a/2 + 32
+        let l = 43
+        let r = a-43
+        poly(p, [[l,b],[l,b+w-16],[x-w,AXIS],[l,t-w+16],[l,t],[r,t],
+                 [r,t-w],[l+w+31,t-w],[x+w/3,AXIS+27],[x+w/3,AXIS-27],
+                 [l+w+31,b+w],[r,b+w],[r,b]])
+    } else if cp == 0x220f || cp == 0x2210 {
+        let y = if cp == 0x220f { t-w } else { b }
+        box(p, 22, y, a-22, y+w)
+        box(p, 92, b, 92+w, t)
+        box(p, a-92-w, b, a-92, t)
+    } else if cp == 0x222b {
+        let m = a/2
+        let x = m-w/2
+        let u = m+w/2
+        pt(p, m-218, b+18)
+        pt(p, m-208, b+w)
+        q(p, x-30, b+w-46, x, b+130)
+        pt(p, x, t-177)
+        turn(p, x, t, m+133, t)
+        pt(p, m+209, t-15)
+        pt(p, m+201, t-w)
+        q(p, u+8, t-w+27, u, t-173)
+        pt(p, u, b+170)
+        turn(p, u, b, m-135, b)
+        pt(p, m-218, b+18)
+        close(p)
+    } else { fatal("unknown large operator") }
+    a
+}
+
+pub fn delimiter(p: *Pen, cp: i64) -> i64 {
+    let b = -167
+    let t = 775
+    let w = pick(p, 78, 101)
+    if cp == 0x221a {
+        let a = width(p, 752, CELL)
+        let x = width(p, 342, 249)
+        let u = a-129
+        let y = b+pick(p, 156, 216)
+        poly(p, [[14,273],[134,359],[x,y],[u,t],[a,t],[a,t-w],
+                 [u+w*2/3,t-w],[x+w/2,b],[x-w/2,b],[94,243],[48,217]])
+        return a
+    }
+    if cp == 0x2223 || cp == 0x2225 {
+        let count = cp - 0x2222
+        let a = width(p, count*182+101, CELL)
+        for i in 0..count {
+            let x = a/2 + 182*i - 91*(count-1)
+            box(p, x-w/2, b, x+w/2, t)
+        }
+        return a
+    }
+    let a = width(p, 416, CELL)
+    let x = a/2 - 125
+    if cp == 0x27e8 || cp == 0x27e9 {
+        poly(p, [[x,AXIS],[x+179,t],[x+179+w,t],[x+w,AXIS],[x+179+w,b],[x+179,b]])
+    } else if cp >= 0x2308 && cp <= 0x230b {
+        let y = if cp <= 0x2309 { t-w } else { b }
+        box(p, x, b, x+w, t)
+        box(p, x, y, x+280, y+w)
+    } else { fatal("unknown mathematical delimiter") }
+    if cp % 2 == 1 { mirror(p, a) }
+    a
+}
+
+pub fn partial(p: *Pen) {
+    let w = pick(p, 89, 124)
+    let h = pick(p, 77, 106)
+    let x = 543-w
+    pt(p, 93, 664)
+    q(p, 145, 742, 268, 742)
+    turn(p, 543, 742, 543, 422)
+    q(p, 543, -10, 249, -10)
+    turn(p, 38, -10, 38, 188)
+    q(p, 38, 303, 116, 377)
+    q(p, 189, 449, 305, 449)
+    q(p, 396, 449, x+4, 400)
+    q(p, x+4, 742-h, 261, 742-h)
+    q(p, 185, 742-h, 136, 668-h)
+    close(p)
+    pt(p, x-2, 301)
+    q(p, 398-w/2, 449-h, 302, 449-h)
+    turn(p, 38+w, 449-h, 38+w, 185)
+    turn(p, 38+w, h-10, 249, h-10)
+    q(p, x-41, h-10, x-2, 301)
+    cut(p)
+}
+
+fn script_l(p: *Pen) {
+    let w = pick(p, 81, 110)
+    let h = pick(p, 76, 103)
+    pt(p, 19, 143)
+    pt(p, 125, 223)
+    q(p, 125, 766, 376, 766)
+    turn(p, 529, 766, 529, 602)
+    q(p, 529, 411, 125+w+2, 193)
+    q(p, 125+w+13, h-10, 333, h-10)
+    q(p, 416, h-10, 489, 163)
+    pt(p, 544, 113)
+    q(p, 463, -10, 329, -10)
+    q(p, 178, -10, 144, 131)
+    pt(p, 58, 77)
+    close(p)
+    pt(p, 125+w, 295)
+    q(p, 529-w, 483, 529-w, 602)
+    q(p, 529-w, 766-h, 376, 766-h)
+    q(p, 141+w, 766-h, 125+w, 295)
+    cut(p)
+}
+
+// Blackboard bold uses a second stroke along the capital's main stem.
+pub fn double_struck(p: *Pen, cp: i64) -> i64 {
+    let w = pick(p, 67, 85)
+    let h = pick(p, 76, 99)
+    if cp == 0x2124 {
+        let a = width(p, 637, CELL)
+        let r = a-53
+        let l = 53
+        let d = pick(p, 78, 96)
+        let span = 2*d+54
+        box(p, l, 0, r, h)
+        box(p, l, 716-h, r, 716)
+        for i in [0, span-d] {
+            let x = l+i
+            let u = r-span+i
+            poly(p, [[x,h-1],[u,717-h],[u+d,717-h],[x+d,h-1]])
+        }
+        return a
+    }
+    if cp != 0x1d53d { fatal("unknown double-struck capital") }
+    let a = width(p, 628, CELL)
+    let l = 64
+    let x = l+w+62
+    box(p, l, 0, l+w, 716)
+    box(p, x, 0, x+w, 716)
+    box(p, l, 716-h, a-34, 716)
+    box(p, x, 366-h/2, a-74, 366+h/2)
+    box(p, l, 0, x+w, h)
+    a
+}
+
+fn cardinals(f: *Font) {
+    let p = f.p
+    let w = pick(p, 83, 114)
+    let h = pick(p, 86, 117)
+    // Aleph has two separate curves meeting the sloping central stroke.
+    poly(p, [[48,622],[48+w,622],[543,0],[543-w,0]])
+    pt(p, 44, 0)
+    pt(p, 44, 156)
+    q(p, 44, 358, 241, 379)
+    pt(p, 304, 379-h)
+    q(p, 44+w, 272, 44+w, 154)
+    pt(p, 44+w, h)
+    pt(p, 187, h)
+    pt(p, 187, 0)
+    close(p)
+    pt(p, 346, 244)
+    q(p, 537, 286, 537, 466)
+    pt(p, 537, 622)
+    pt(p, 387, 622)
+    pt(p, 387, 622-h)
+    pt(p, 537-w, 622-h)
+    pt(p, 537-w, 460)
+    q(p, 537-w, 358, 309, 315)
+    close(p)
+    store(f, 0x2135, CELL);
+    // Beth has a broad foot, projecting beyond the shoulder on the right.
+    pt(p, 55, 622)
+    pt(p, 288, 622)
+    turn(p, 488, 622, 488, 429)
+    pt(p, 488, h)
+    pt(p, 548, h)
+    pt(p, 548, 0)
+    pt(p, 33, 0)
+    pt(p, 33, h)
+    pt(p, 488-w, h)
+    pt(p, 488-w, 414)
+    turn(p, 488-w, 622-h, 290, 622-h)
+    pt(p, 55, 622-h)
+    close(p)
+    store(f, 0x2136, CELL);
+}
+
+pub fn notation(f: *Font) {
+    let p = f.p
+    arrows(f)
+    relations(f)
+    products(f)
+    for cp in [0x2227, 0x2228, 0x2229, 0x222a] {
+        let a = logic(p, cp, false)
+        store(f, cp, a);
+    }
+    for cp in [0x220f, 0x2210, 0x2211, 0x222b, 0x22c0, 0x22c1, 0x22c2, 0x22c3] {
+        let a = large_operator(p, cp)
+        store(f, cp, a);
+    }
+    for cp in [0x221a, 0x2223, 0x2225, 0x2308, 0x2309, 0x230a, 0x230b, 0x27e8, 0x27e9] {
+        let a = delimiter(p, cp)
+        store(f, cp, a);
+    }
+    for cp in [0x2124, 0x1d53d] {
+        let a = double_struck(p, cp)
+        store(f, cp, a);
+    }
+    partial(p)
+    if p.italic { slant(p) }
+    store(f, 0x2202, CELL);
+    script_l(p)
+    store(f, 0x2113, CELL);
+    cardinals(f)
+}

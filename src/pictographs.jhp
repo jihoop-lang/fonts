@@ -1,0 +1,81 @@
+// Monochrome signs for interface labels and code examples. The two
+// supplementary pictographs follow the same two-cell grid as Hangul.
+import "draw.jhp" { Pen, pt, q, turn, close, cut, oval, poly, box, pick, width }
+import "glyphs.jhp" { Font, store, wide }
+import "style.jhp" { CELL }
+
+fn sun(p: *Pen) -> i64 {
+    let m = width(p, 360, 290)
+    let y = 326
+    let d = pick(p, 29, 40)
+    let r = m-20
+    let k = r*51/100
+    oval(p, m-k, y-k, m+k, y+k)
+    close(p)
+    let start = r*68/100
+    let a = start*71/100
+    let b = r*71/100
+    let h = d*71/100
+    for i in [-1, 1] {
+        let l = if i == -1 { m-r } else { m+start }
+        let v = if i == -1 { y-r } else { y+start }
+        box(p, l, y-d, l+r-start, y+d)
+        box(p, m-d, v, m+d, v+r-start)
+        for j in [-1, 1] {
+            poly(p, [[m+i*(a-h),y+j*(a+h)],[m+i*(a+h),y+j*(a-h)],
+                     [m+i*(b+h),y+j*(b-h)],[m+i*(b-h),y+j*(b+h)]])
+        }
+    }
+    2*m
+}
+
+fn crescent(p: *Pen) {
+    let x = 500
+    let y = 336
+    let r = pick(p, 411, 425)
+    oval(p, x-r, y-r, x+r, y+r)
+    close(p)
+    let inner = r - pick(p, 64, 89)
+    pt(p, x, y+inner)
+    turn(p, x+inner, y+inner, x+inner, y)
+    turn(p, x+inner, y-inner, x, y-inner)
+    let edge = pick(p, 148, 172)
+    q(p, x+edge, y-inner+115, x+edge, y)
+    q(p, x+edge, y+inner-115, x, y+inner)
+    cut(p)
+}
+
+fn sprout(p: *Pen) {
+    let d = pick(p, 43, 61)
+    // A tapered upright connecting the two leaves.
+    pt(p, 541-d, -59)
+    q(p, 536-d, 176, 401, 253)
+    pt(p, 460, 303)
+    pt(p, 501, 249)
+    q(p, 507, 413, 660, 507)
+    pt(p, 691, 464)
+    q(p, 520+d, 348, 523+d, 161)
+    q(p, 541+d, 70, 541+d, -59)
+    close(p)
+    pt(p, 69, 595)
+    q(p, 465, 615, 482, 246)
+    q(p, 67, 191, 69, 595)
+    close(p)
+    pt(p, 930, 740)
+    q(p, 962, 376, 536, 364)
+    q(p, 586, 752, 930, 740)
+    close(p)
+}
+
+pub fn pictographs(f: *Font) {
+    let p = f.p
+    let a = sun(p)
+    store(f, 0x2600, a);
+    poly(p, [[290,611],[367,423],[567,407],[413,274],[461,77],
+             [290,183],[119,77],[167,274],[13,407],[213,423]])
+    store(f, 0x2605, CELL);
+    crescent(p)
+    wide(f, 0x1f312);
+    sprout(p)
+    wide(f, 0x1f331);
+}

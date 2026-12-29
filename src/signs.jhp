@@ -1,20 +1,13 @@
 // The small figures, ordinals and enclosed letters borrow their outlines
 // from the text faces. Their sizes and spacing depend on the available cell.
-import "draw.jhp" { Pen, pt, q, turn, close, cut, box, poly, ring, shift, mirror, slant, pick, width }
+import "draw.jhp" { Pen, pt, q, turn, close, cut, box, poly, ring, shift, mirror, slant, pick, width, fit }
 import "glyphs.jhp" { Font, store, map }
 import "style.jhp" { CELL }
 import "digits.jhp" { digit }
 import "upper.jhp" { upper }
 import "lower.jhp" { lower }
 import "symbols.jhp" { punctuation }
-
-fn fit(p: *Pen, first: i64, advance: i64, x: i64, y: i64, sx: i64, sy: i64) {
-    for i in first..p.points.len {
-        let v = p.points.data + i
-        v.x = x + (v.x - advance / 2) * sx / 100
-        v.y = y + v.y * sy / 100
-    }
-}
+import "greek.jhp" { greek_letter }
 
 fn save(f: *Font, code: i64, advance: i64) {
     if f.p.italic { slant(f.p) }
@@ -227,6 +220,14 @@ fn fraction_digit(p: *Pen, c: u8, x: i64, y: i64, sx: i64, sy: i64) {
     fit(p, first, advance, x, y, sx, sy)
 }
 
+fn index_digit(f: *Font, c: u8, cp: i64, y: i64) {
+    let p = f.p
+    let m = width(p, 205, 290)
+    let advance = digit(p, c)
+    fit(p, 0, advance, m, y, 62, 60)
+    save(f, cp, 2 * m)
+}
+
 fn small(f: *Font) {
     let p = f.p
     let m = width(p, 205, 290)
@@ -237,9 +238,7 @@ fn small(f: *Font) {
         save(f, if c == 'a' { 0xaa } else { 0xba }, 2 * m)
     }
     for c in ['1', '2', '3'] {
-        let advance = digit(p, c)
-        fit(p, 0, advance, m, 327, 62, 60)
-        save(f, if c == '1' { 0xb9 } else if c == '2' { 0xb2 } else { 0xb3 }, 2 * m)
+        index_digit(f, c, if c == '1' { 0xb9 } else if c == '2' { 0xb2 } else { 0xb3 }, 327)
     }
     let a = width(p, 822, CELL)
     let x = width(p, 186, 137)
@@ -263,4 +262,52 @@ pub fn signs(f: *Font) {
     marks(f)
     trademarks(f)
     small(f)
+}
+
+// The cap figures and x-height letters share a baseline. Raise descending
+// subscripts just enough to keep the whole drawing within the line.
+fn index_letter(f: *Font, cp: i64, letter: i64, high: bool) {
+    let p = f.p
+    let c = letter as u8
+    let a = if c == 'L' { upper(p, 'L') }
+            else if letter >= 0x390 { greek_letter(p, letter) }
+            else { lower(p, c) }
+    let m = width(p, a*31/100 + 9, 290)
+    let descends = c == 'j' || c == 'p' || letter == 0x3b3
+    let y = if high { 327 } else if descends { -107 } else { -154 }
+    fit(p, 0, a, m, y, 62, 60)
+    save(f, cp, 2*m)
+}
+
+pub fn indices(f: *Font) {
+    let p = f.p
+    for i in 0..10 {
+        let c = (48 + i) as u8
+        // Superscripts one to three are already in the Latin-1 block.
+        if i == 0 || i > 3 { index_digit(f, c, 0x2070 + i, 327) }
+        index_digit(f, c, 0x2080 + i, -154)
+    }
+    let m = width(p, 205, 290)
+    let d = pick(p, 27, 36)
+    for cp in [0x207a, 0x207b, 0x208a, 0x208b] {
+        let y = if cp < 0x2080 { 529 } else { 48 }
+        box(p, m-150, y-d, m+150, y+d)
+        if cp % 2 == 0 { box(p, m-d, y-150, m+d, y+150) }
+        store(f, cp, 2*m);
+    }
+    for i, cp in [0x1d38, 0x1d4f, 0x1d50, 0x1d52, 0x1d56, 0x2071, 0x207f] {
+        index_letter(f, cp, "Lkmopin"[i] as i64, true)
+    }
+    for i, cp in [0x1d62, 0x2c7c, 0x2090, 0x2093, 0x2096, 0x2098, 0x2099, 0x209a] {
+        index_letter(f, cp, "ijaxkmnp"[i] as i64, false)
+    }
+    index_letter(f, 0x1d60, 0x3d5, true)
+    index_letter(f, 0x1d67, 0x3b3, false)
+    let a = width(p, 806, CELL)
+    let w = pick(p, 55, 73)
+    let r = width(p, 361, 270)
+    let sy = width(p, 61, 43)
+    fraction_digit(p, '1', a/2, 358 - 358*sy/100, sy, sy)
+    ring(p, a/2-r, 358-r, a/2+r, 358+r, w, w)
+    store(f, 0x2460, a);
 }

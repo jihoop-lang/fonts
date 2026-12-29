@@ -6,6 +6,10 @@ import std.io { fatal }
 import "draw.jhp" { Pen, pen, reset }
 import "style.jhp" { Style, CELL }
 
+// Basic and supplementary multilingual planes, including 𝔽 and other
+// mathematical alphanumerics used alongside the BMP operator blocks.
+pub const CODE_LIMIT = 0x20000
+
 pub struct Glyph {
     left: i64, bottom: i64, right: i64, top: i64
     width: i64, points: i64, contours: i64, parts: i64
@@ -15,6 +19,9 @@ pub struct Glyph {
 pub struct Font {
     mem: *Arena, p: *Pen, glyphs: *vec.Vec(Glyph)
     glyf: *Buffer, loca: *Buffer, hmtx: *Buffer, gsub: *Buffer
+    max_context: i64
+    math: *Buffer
+    colr: *Buffer, cpal: *Buffer, uvs: *Buffer
     ids: *i64
 }
 
@@ -29,7 +36,7 @@ pub fn font(a: *Arena, style: Style) -> *Font {
     f.glyf = buffer(a)
     f.loca = buffer(a)
     f.hmtx = buffer(a)
-    f.ids = alloc_array(i64, a, 65536)
+    f.ids = alloc_array(i64, a, CODE_LIMIT)
     f
 }
 
@@ -66,7 +73,8 @@ fn bounds(g: *Glyph, x: i64, y: i64) {
 }
 
 pub fn map(f: *Font, cp: i64, id: i64) {
-    if cp < 0 || cp >= 65535 || id <= 0 || id >= f.glyphs.len || f.ids[cp] != 0 {
+    if cp < 0 || cp >= CODE_LIMIT || (cp & 0xffff) >= 0xfffe || (cp >= 0xd800 && cp < 0xe000) ||
+       id <= 0 || id >= f.glyphs.len || f.ids[cp] != 0 {
         fatal("invalid or duplicate character map entry")
     }
     f.ids[cp] = id
@@ -121,12 +129,14 @@ pub fn store(f: *Font, cp: i64, width: i64) -> i64 {
     id
 }
 
-pub fn syllable(f: *Font, cp: i64, ids: []i64) {
+// Overlay positioned outlines. Syllables share jamo, color glyphs share
+// their silhouette with the corresponding painted layers.
+pub fn compound(f: *Font, cp: i64, ids: []i64) -> i64 {
     var g = zeroed(Glyph)
     for id in ids {
-        if id <= 0 || id >= f.glyphs.len { fatal("missing jamo") }
+        if id <= 0 || id >= f.glyphs.len { fatal("missing component") }
         let part = f.glyphs.data[id]
-        if part.parts != 0 || part.points == 0 { fatal("expected a simple jamo") }
+        if part.parts != 0 || part.points == 0 { fatal("expected a simple component") }
         if g.parts == 0 { g = part }
         else {
             bounds(&g, part.left, part.bottom)
@@ -136,11 +146,11 @@ pub fn syllable(f: *Font, cp: i64, ids: []i64) {
         }
         g.parts += 1
     }
-    record(f, g, cp);
+    let glyph = record(f, g, cp)
     for i, id in ids {
-        // Vowel bars can meet an adjoining bowl. Mark the compound as
-        // overlapping on its first component. All placements are pre-drawn.
+        // Mark overlapping contours on the first component.
         let flags = if i + 1 < ids.len { 0x22 } else { 2 }
         words(f.glyf, [if i == 0 { flags | 0x400 } else { flags }, id, 0])
     }
+    glyph
 }

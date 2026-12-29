@@ -1,0 +1,67 @@
+import std.testing { expect, expect_equal }
+import "../src/glyphs.jhp" { Font, CODE_LIMIT }
+
+pub fn field(data: str, at: i64) -> i64 {
+    if at < 0 || at >= data.len || at + 1 >= data.len { return 0 }
+    (data[at] as i64 << 8) | data[at + 1] as i64
+}
+
+pub fn field32(data: str, at: i64) = (field(data, at) << 16) | field(data, at + 2)
+
+pub fn section(data: str, start: i64, end: i64) -> str {
+    if start < 0 || end < start || end > data.len { return "" }
+    data[start..end]
+}
+
+pub fn table(font: str, tag: str) -> str {
+    for i in 0..field(font, 4) {
+        let entry = 12 + 16 * i
+        if section(font, entry, entry + 4) != tag { continue }
+        let offset = field32(font, entry + 8)
+        return section(font, offset, offset + field32(font, entry + 12))
+    }
+    ""
+}
+
+pub fn encoding(cmap: str, platform: i64, id: i64) -> i64 {
+    for i in 0..field(cmap, 2) {
+        let at = 4 + 8*i
+        if field(cmap, at) == platform && field(cmap, at+2) == id { return field32(cmap, at+4) }
+    }
+    0
+}
+
+// Walk the emitted ranges as a reader would. Check both the stored
+// characters and the gaps, including the format 4 sentinel at U+FFFF.
+pub fn check_map(f: *Font, data: str, at: i64, format_id: i64) {
+    expect_equal(field(data, at), format_id)
+    let bmp = format_id == 4
+    let limit = if bmp { 0x10000 } else { CODE_LIMIT }
+    let count = if bmp { field(data, at+6)/2 } else { field32(data, at+12) }
+    let len = if bmp { field(data, at+2) } else { field32(data, at+4) }
+    expect_equal(len, 16 + count * (if bmp { 8 } else { 12 }))
+    expect(at + len <= data.len)
+    var cp = 0
+    for i in 0..count {
+        let pos = at + (if bmp { 14 + 2*i } else { 16 + 12*i })
+        let first = if bmp { field(data, pos + 2 + 2*count) } else { field32(data, pos) }
+        let last = if bmp { field(data, pos) } else { field32(data, pos+4) }
+        let id = if bmp { (first + field(data, pos + 2 + 4*count)) & 0xffff }
+                 else { field32(data, pos+8) }
+        if bmp { expect_equal(field(data, pos + 2 + 6*count), 0) }
+        expect(cp <= first && first <= last && last < limit)
+        while cp < first { expect_equal(f.ids[cp], 0); cp += 1 }
+        while cp <= last { expect_equal(f.ids[cp], id + cp - first); cp += 1 }
+    }
+    if bmp { expect_equal(cp, 0x10000) }
+    while cp < limit { expect_equal(f.ids[cp], 0); cp += 1 }
+}
+
+pub fn check_cmaps(f: *Font, data: str) {
+    let bmp = encoding(data, 3, 1)
+    let full = encoding(data, 3, 10)
+    expect_equal(encoding(data, 0, 3), bmp)
+    expect_equal(encoding(data, 0, 4), full)
+    check_map(f, data, bmp, 4)
+    check_map(f, data, full, 12)
+}

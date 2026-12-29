@@ -155,6 +155,17 @@ fn letters(f: *Font, kind: Accent, bases: str, forms: str) {
     if at != forms.len { fatal("letter without an accent") }
 }
 
+// Unshaped terminal text can contain a decomposed acute after e. Position
+// its mark over the preceding letter without consuming another cell.
+pub fn combining_acute(f: *Font) {
+    let p = f.p
+    let e = f.glyphs.data[f.ids['e' as i64]]
+    mark(p, Acute, e.width / 2, false)
+    if p.italic { slant(p) }
+    shift(p, -e.width, 0)
+    store(f, 0x301, 0);
+}
+
 pub fn accents(f: *Font) {
     let p = f.p
     let spacing = width(p, 461, CELL)

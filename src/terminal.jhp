@@ -1,0 +1,159 @@
+// DEC graphics and keyboard marks. These retain the same orientation in
+// italic text. The outer ends of each rule reach the edge of the cell.
+import "draw.jhp" { Pen, pt, turn, close, cut, fit, mirror, poly, box, ring, pick, width }
+import "glyphs.jhp" { Font, store }
+import "style.jhp" { CELL }
+import "upper.jhp" { upper }
+
+const MID = 334
+
+fn control(f: *Font, cp: i64, a: u8, b: u8) {
+    let p = f.p
+    // Use the stronger capitals at this size, with separate baselines
+    // so that the initials remain distinct even at a low resolution.
+    let bold = p.bold
+    p.bold = true
+    let first = upper(p, a)
+    fit(p, 0, first, 163, 370, width(p, 40, 48), 48)
+    let start = p.points.len
+    let second = upper(p, b)
+    fit(p, start, second, 417, 0, width(p, 40, 48), 48)
+    p.bold = bold
+    store(f, cp, CELL);
+}
+
+fn junction(f: *Font, cp: i64, left: bool, right: bool, up: bool, down: bool) {
+    let p = f.p
+    let m = CELL / 2
+    let d = pick(p, 30, 42)
+    if left || right {
+        box(p, if left { 0 } else { m - d }, MID - d, if right { CELL } else { m + d }, MID + d)
+    }
+    if up || down {
+        box(p, m - d, if down { -246 } else { MID - d }, m + d, if up { 914 } else { MID + d })
+    }
+    store(f, cp, CELL);
+}
+
+fn rules(f: *Font) {
+    let p = f.p
+    let d = pick(p, 30, 42)
+    // Four scan lines alternate with the ordinary horizontal rule.
+    for i, y in [834, 584, 84, -166] {
+        box(p, 0, y - d, CELL, y + d)
+        store(f, 0x23ba + i, CELL);
+    }
+    junction(f, 0x2500, true, true, false, false)
+    junction(f, 0x2502, false, false, true, true)
+    junction(f, 0x250c, false, true, false, true)
+    junction(f, 0x2510, true, false, false, true)
+    junction(f, 0x2514, false, true, true, false)
+    junction(f, 0x2518, true, false, true, false)
+    junction(f, 0x251c, false, true, true, true)
+    junction(f, 0x2524, true, false, true, true)
+    junction(f, 0x252c, true, true, false, true)
+    junction(f, 0x2534, true, true, true, false)
+    junction(f, 0x253c, true, true, true, true)
+    for cp in 0x256d..0x2571 {
+        let s = if cp < 0x256f { -1 } else { 1 }
+        let end = MID + s * CELL
+        let y = MID + s * 214
+        pt(p, 290 - d, end)
+        pt(p, 290 - d, y)
+        turn(p, 290 - d, MID - s*d, 504, MID - s*d)
+        pt(p, CELL, MID - s*d)
+        pt(p, CELL, MID + s*d)
+        pt(p, 504, MID + s*d)
+        turn(p, 290 + d, MID + s*d, 290 + d, y)
+        pt(p, 290 + d, end)
+        close(p)
+        if cp == 0x256e || cp == 0x256f { mirror(p, CELL) }
+        store(f, cp, CELL);
+    }
+    for row in 0..8 {
+        let x = row % 2 * 145
+        let y = row * 145 - 246
+        for col in [x, x + 290] { box(p, col, y, col + 145, y + 145) }
+    }
+    store(f, 0x2592, CELL);
+}
+
+fn command(p: *Pen) {
+    let w = pick(p, 54, 68)
+    let r = 97
+    for x in [114, 466] {
+        for y in [144, 496] { ring(p, x-r, y-r, x+r, y+r, w, w) }
+    }
+    box(p, 114 + r - w, 144, 114 + r, 496)
+    box(p, 466 - r, 144, 466 - r + w, 496)
+    box(p, 114, 144 + r - w, 466, 144 + r)
+    box(p, 114, 496 - r, 466, 496 - r + w)
+}
+
+fn keyboard(f: *Font) {
+    let p = f.p
+    let w = pick(p, 78, 105)
+    let d = pick(p, 27, 37)
+    let x = 30 + 4*d + w/2
+    for cp in [0x21b3, 0x21b5] {
+        poly(p, [[30,236],[204,410],[204+2*d,410-2*d],[x,236+w/2],
+                 [533-w,236+w/2],[533-w,678],[533,678],[533,236-w/2],
+                 [x,236-w/2],[204+2*d,62+2*d],[204,62]])
+        if cp == 0x21b3 { mirror(p, CELL) }
+        store(f, cp, CELL);
+    }
+    // The return symbol is an outline, open in the middle of the shaft.
+    let h = pick(p, 55, 71)
+    poly(p, [[16,229],[258,495],[258,366],[342,366],[342,673],[555,673],
+             [555,97],[258,97],[258,-37]])
+    pt(p, 16 + h*4/3, 229)
+    pt(p, 258 - h, 495 - h*5/2)
+    pt(p, 258 - h, 366 - h)
+    pt(p, 342 + h, 366 - h)
+    pt(p, 342 + h, 673 - h)
+    pt(p, 555 - h, 673 - h)
+    pt(p, 555 - h, 97 + h)
+    pt(p, 258 - h, 97 + h)
+    pt(p, 258 - h, -37 + h*5/2)
+    cut(p)
+    store(f, 0x23ce, CELL);
+    let u = 425 - 4*d - w/2
+    poly(p, [[32,320-w/2],[u,320-w/2],[240-2*d,135+2*d],[240,135],[425,320],
+             [240,505],[240-2*d,505-2*d],[u,320+w/2],[32,320+w/2]])
+    box(p, 547 - w, 65, 547, 575)
+    store(f, 0x21e5, CELL);
+    poly(p, [[65,96+2*d],[518-w-2*d,549-w],[163,549-w],[163,549],[518,549],
+             [518,194],[518-w,194],[518-w,549-w-2*d],[65+2*d,96]])
+    store(f, 0x2197, CELL);
+    poly(p, [[24,286],[24+2*d,286+2*d],[216,186],[496,608],[496+2*d,608-2*d],[231,51]])
+    store(f, 0x2713, CELL);
+    command(p)
+    store(f, 0x2318, CELL);
+}
+
+pub fn terminal(f: *Font) {
+    let p = f.p
+    control(f, 0x2409, 'H', 'T')
+    control(f, 0x240a, 'L', 'F')
+    control(f, 0x240b, 'V', 'T')
+    control(f, 0x240c, 'F', 'F')
+    control(f, 0x240d, 'C', 'R')
+    control(f, 0x2424, 'N', 'L')
+    rules(f)
+    keyboard(f)
+    poly(p, [[290,607],[554,320],[290,33],[26,320]])
+    store(f, 0x25c6, CELL);
+    for cp in [0x2039, 0x203a, 0x276e, 0x276f] {
+        let small = cp < 0x2700
+        let m = if small { width(p, 175, 290) } else { 290 }
+        let w = if small { pick(p, 91, 119) } else { pick(p, 147, 190) }
+        let h = if small { 211 } else { 341 }
+        let y = if small { 284 } else { 338 }
+        let a = if small { 132 } else { 244 }
+        let x = m - (w + a)/2
+        poly(p, [[x,y+26],[x+a,y+h],[x+a+w,y+h],[x+w-6,y],
+                 [x+a+w,y-h],[x+a,y-h],[x,y-26]])
+        if cp == 0x203a || cp == 0x276f { mirror(p, 2*m) }
+        store(f, cp, 2*m);
+    }
+}

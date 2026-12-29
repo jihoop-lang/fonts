@@ -1,0 +1,156 @@
+import std.string { view }
+import std.task { Context, read }
+import std.testing { expect, expect_equal }
+import "../src/emoji.jhp" { emoji, generate }
+import "../src/ligatures.jhp" { rule }
+import "../src/truetype.jhp" { checksum }
+import "../testing/truetype.jhp" { field, field32, section, table, encoding, check_cmaps }
+
+fn saved(ctx: *Context) = read(ctx, "specimen/JihoopGoriEmoji-Regular.ttf")
+
+fn colored(colr: str, id: i64) -> bool {
+    let bases = field32(colr, 4)
+    for i in 0..field(colr, 2) {
+        if field(colr, bases + 6*i) == id { return true }
+    }
+    false
+}
+
+// The saved color font is a reproducible, checksummed build of the drawings.
+pub fn test_specimen(ctx: *Context) {
+    let font = saved(ctx)
+    expect(font == str(view(generate(ctx.mem))))
+    expect_equal(checksum(font), 0xb1b0afba)
+    expect_equal(field(table(font, "head"), 18), 1000)
+    expect_equal(field(table(font, "hhea"), 4), 850)
+    let metrics = table(font, "OS/2")
+    expect_equal(field32(metrics, 46), 0x0200c000)
+    expect_equal(field32(metrics, 78), 0) // No legacy text code pages.
+    expect_equal(field(metrics, 94), 4) // person + tone + joiner + profession
+}
+
+// BMP and supplementary maps share the glyphs used by emoji variation sequences.
+pub fn test_cmap(ctx: *Context) {
+    let f = emoji(ctx.mem)
+    let font = saved(ctx)
+    let cmap = table(font, "cmap")
+    let colr = table(font, "COLR")
+    check_cmaps(f, cmap)
+    let at = encoding(cmap, 0, 5)
+    expect_equal(field(cmap, at), 14)
+    expect_equal(field32(cmap, at + 6), 2)
+    expect_equal(field32(cmap, at + 10) >> 8, 0xfe0e)
+    expect_equal(field32(cmap, at + 13), 0)
+    let plain = at + field32(cmap, at + 17)
+    expect_equal(field32(cmap, at + 21) >> 8, 0xfe0f)
+    let ranges = at + field32(cmap, at + 24)
+    expect_equal(field32(cmap, at + 28), 0)
+    let codes = [0x2615, 0x2695, 0x2728, 0x2764, 0x1f39f]
+    expect_equal(field32(cmap, plain), codes.len)
+    expect_equal(field32(cmap, ranges), codes.len)
+    expect_equal(ranges + 4 + 4 * codes.len, at + field32(cmap, at + 2))
+    for i, cp in codes {
+        expect_equal(field32(cmap, plain + 4 + 5*i) >> 8, cp)
+        let id = field(cmap, plain + 7 + 5*i)
+        expect(id > 0 && id < f.glyphs.len && f.glyphs.data[id].parts > 0)
+        expect(!colored(colr, id))
+        expect_equal(field32(cmap, ranges + 4 + 4*i), cp << 8)
+        expect(colored(colr, f.ids[cp]))
+    }
+    for cp in [0x200d, 0x1f1f0, 0x1f1f7, 0x1f3fb, 0x1f3fc, 0x1f3fd, 0x1f3fe, 0x1f3ff] {
+        expect(f.ids[cp] != 0 && f.glyphs.data[f.ids[cp]].width == 0)
+    }
+}
+
+// Each colored base references existing outlines and opaque BGRA palette entries.
+pub fn test_palette(ctx: *Context) {
+    let f = emoji(ctx.mem)
+    let font = saved(ctx)
+    let colr = table(font, "COLR")
+    let cpal = table(font, "CPAL")
+    expect_equal(field(colr, 0), 0)
+    expect_equal(field(cpal, 0), 0)
+    expect_equal(field(cpal, 4), 1)
+    let colors = field(cpal, 2)
+    let palette = field32(cpal, 8) + 4 * field(cpal, 12)
+    expect(colors > 1 && palette + 4 * colors <= cpal.len)
+    var gold = false
+    for i in 0..colors {
+        let bgra = field32(cpal, palette + 4*i)
+        expect_equal(bgra & 255, 255)
+        if bgra == 0x34ccffff { gold = true } // #ffcc34 in the smiley faces
+    }
+    expect(gold)
+    let bases = field32(colr, 4)
+    let layers = field32(colr, 8)
+    let count = field(colr, 2)
+    expect(count >= 100 && bases + 6 * count <= colr.len)
+    for cp in [0x1f601, 0x1f914, 0x1f407, 0x1f430] { expect(colored(colr, f.ids[cp])) }
+    expect(layers + 4 * field(colr, 12) <= colr.len)
+    var previous = 0
+    for i in 0..count {
+        let pos = bases + 6*i
+        let id = field(colr, pos)
+        let first = field(colr, pos + 2)
+        let n = field(colr, pos + 4)
+        expect(previous < id && id < f.glyphs.len)
+        previous = id
+        expect(n > 0 && n <= 64 && first + n <= field(colr, 12))
+        if id < f.glyphs.len {
+            expect_equal(f.glyphs.data[id].parts, n)
+            expect_equal(f.glyphs.data[id].width, 1000)
+        }
+        for j in first..first + n {
+            let layer = field(colr, layers + 4*j)
+            expect(layer > 0 && layer < f.glyphs.len && f.glyphs.data[layer].points > 0)
+            expect(field(colr, layers + 4*j + 2) < colors)
+        }
+    }
+}
+
+// A shaper takes the first matching prefix. A short match must not
+// hide a longer substitution for the same base and skin tone.
+fn joined(gs: str, sub: i64, ids: []i64) -> i64 {
+    if ids.len < 2 { return 0 }
+    let coverage = sub + field(gs, sub + 2)
+    for i in 0..field(gs, sub + 4) {
+        if field(gs, coverage + 4 + 2*i) != ids[0] { continue }
+        let set = sub + field(gs, sub + 6 + 2*i)
+        for j in 0..field(gs, set) {
+            let entry = set + field(gs, set + 2 + 2*j)
+            let n = field(gs, entry + 2)
+            if n > ids.len { continue }
+            var matches = true
+            for k, id in ids {
+                if k > 0 && k < n && id != field(gs, entry + 2 + 2*k) { matches = false }
+            }
+            if matches { return if n == ids.len { field(gs, entry) } else { 0 } }
+        }
+    }
+    0
+}
+
+// The default required ligatures cover flags, modifiers and complete joined forms.
+pub fn test_clusters(ctx: *Context) {
+    let f = emoji(ctx.mem)
+    let font = saved(ctx)
+    let gs = table(font, "GSUB")
+    let colr = table(font, "COLR")
+    let scripts = field(gs, 4)
+    expect_equal(section(gs, scripts + 2, scripts + 6), "DFLT")
+    let script = scripts + field(gs, scripts + 6)
+    let language = script + field(gs, script)
+    let features = field(gs, 6)
+    let entry = features + 2 + 6 * field(gs, language + 6)
+    expect_equal(section(gs, entry, entry + 4), "rlig")
+    let feature = features + field(gs, entry + 4)
+    let lookups = field(gs, 8)
+    let lookup = lookups + field(gs, lookups + 2 + 2 * field(gs, feature + 4))
+    expect_equal(field(gs, lookup), 4)
+    let sub = lookup + field(gs, lookup + 6)
+    for text in ["👩🏽‍⚕", "👩🏽", "👩‍⚕", "🧑🏻‍💻", "👍🏿", "❤‍🔥", "🇰🇷"] {
+        let id = joined(gs, sub, rule(f, text, 0).parts)
+        expect(id > 0 && colored(colr, id))
+    }
+    expect_equal(joined(gs, sub, rule(f, "👩🏽‍👍", 0).parts), 0)
+}

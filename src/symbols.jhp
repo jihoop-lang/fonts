@@ -259,7 +259,7 @@ fn dash(p: *Pen, y: i64, half: i64) {
     box(p, 53, y - half, 527, y + half)
 }
 
-fn wave(p: *Pen, y: i64) {
+pub fn wave(p: *Pen, y: i64) {
     let h = pick(p, 74, 97)
     let l = 39
     let r = 541
@@ -426,7 +426,7 @@ fn curly_quote(p: *Pen, single: bool, opening: bool) -> i64 {
     advance
 }
 
-fn micro(p: *Pen) -> i64 {
+pub fn micro(p: *Pen) -> i64 {
     let advance = width(p, 625, CELL)
     let w = pick(p, 88, 124)
     let h = pick(p, 77, 108)
@@ -451,7 +451,6 @@ fn micro(p: *Pen) -> i64 {
     pt(p, x, -212)
     pt(p, l, -212)
     close(p)
-    if p.italic { slant(p) }
     advance
 }
 
@@ -497,6 +496,7 @@ pub fn extras(f: *Font) {
     ring(p, degree - 135, 451, degree + 135, 721, h + 23, h + 22)
     store(f, 0xb0, degree * 2);
     let mu = micro(p)
+    if p.italic { slant(p) }
     map(f, 0x3bc, store(f, 0xb5, mu))
     let middle = width(p, 154, 290)
     dot(p, middle, AXIS, s - 5)

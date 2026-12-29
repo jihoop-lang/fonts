@@ -1,0 +1,87 @@
+// OpenType GSUB type 4. Group by the first glyph in coverage order.
+import std.arena { Buffer, buffer, append }
+import std.io { fatal }
+import std.utf8 { decode_at }
+import std.vec
+import std.sort
+import "glyphs.jhp" { Font, word, words, CODE_LIMIT }
+
+pub struct Rule { parts: []i64, glyph: i64 }
+
+pub fn rule(f: *Font, text: str, glyph: i64) -> Rule {
+    let ids = vec.new(i64, f.mem)
+    var i = 0
+    while i < text.len {
+        let cp = decode_at(text, i)
+        if !cp.valid || cp.code >= CODE_LIMIT || f.ids[cp.code] == 0 { fatal("unmapped ligature component") }
+        vec.push(ids, f.ids[cp.code])
+        i += cp.width
+    }
+    Rule { parts: vec.view(ids), glyph }
+}
+
+fn leading(ids: []i64) -> i64 {
+    if ids.len < 2 { fatal("ligatures need at least two components") }
+    ids[0]
+}
+
+fn header(b: *Buffer, feature: *u8) {
+    // DFLT and latn share the same language system and lookup.
+    words(b, [1, 0, 10, 36, 50])
+    word(b, 2)
+    append(b, "DFLT", 4)
+    word(b, 14)
+    append(b, "latn", 4)
+    words(b, [14, 4, 0, 0, 0xffff, 1, 0])
+    word(b, 1)
+    append(b, feature, 4)
+    words(b, [8, 0, 1, 0])
+    words(b, [1, 4, 4, 0, 1, 8])
+}
+
+// A longer sequence must have priority over its own prefix.
+fn before(x: Rule, y: Rule) -> bool {
+    if leading(x.parts) != leading(y.parts) { return leading(x.parts) < leading(y.parts) }
+    if x.parts.len != y.parts.len { return x.parts.len > y.parts.len }
+    x.glyph < y.glyph
+}
+
+pub fn ligatures(f: *Font, feature: *u8, rules: [var]Rule) -> *Buffer {
+    let a = f.mem
+    sort.by(rules, before)
+    let sets = buffer(a)
+    let coverage = buffer(a)
+    let offsets = vec.new(i64, a)
+    var start = 0
+    while start < rules.len {
+        let first = leading(rules[start].parts)
+        var end = start + 1
+        while end < rules.len && leading(rules[end].parts) == first { end += 1 }
+        if start < 0 || start >= end || end > rules.len { fatal("invalid glyph group") }
+        word(coverage, first)
+        vec.push(offsets, sets.len)
+        word(sets, end - start)
+        var offset = 2 + 2 * (end - start)
+        for i in start..end {
+            word(sets, offset)
+            offset += 2 + 2 * rules[i].parts.len
+        }
+        for i in start..end {
+            let r = rules[i]
+            if r.parts.len > f.max_context { f.max_context = r.parts.len }
+            words(sets, [r.glyph, r.parts.len])
+            for j in 1..r.parts.len { word(sets, r.parts[j]) }
+        }
+        start = end
+    }
+    let b = buffer(a)
+    header(b, feature)
+    let n = offsets.len
+    if sets.len + 10 + 4 * n > 65535 { fatal("ligature table too large") }
+    words(b, [1, 6 + 2 * n, n])
+    for offset in vec.view(offsets) { word(b, 10 + 4 * n + offset) }
+    words(b, [1, n])
+    append(b, coverage.data, coverage.len)
+    append(b, sets.data, sets.len)
+    b
+}

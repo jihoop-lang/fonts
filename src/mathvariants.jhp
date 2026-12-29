@@ -1,0 +1,339 @@
+// OpenType MATH constructions for fences, roots, operators, arrows and
+// accents. Enlarge the counter or the shaft while keeping the stroke
+// near the weight of adjacent text. All fences share the axis of '+'.
+import std.arena { Buffer, append, buffer }
+import std.io { fatal }
+import std.vec { Vec, new, push, view }
+import "draw.jhp" { Pen, pt, q, turn, close, poly, box, mirror }
+import "glyphs.jhp" { Font, words, word, store }
+
+const AXIS = 304
+const STROKE = 78
+
+pub struct Variants { data: *Buffer, first: i64, last: i64 }
+struct Construction { id: i64, data: *Buffer }
+
+fn min(a: i64, b: i64) = if a < b { a } else { b }
+
+fn parenthesis(p: *Pen, h: i64) -> i64 {
+    let a = 400 + min(330, h/5)
+    let r = a-50
+    let l = 82
+    let w = 86
+    let t = AXIS+h
+    let b = AXIS-h
+    let rise = min(h, 1200)
+    let run = rise*38/100
+    pt(p, r-64, t)
+    pt(p, r, t-51)
+    q(p, l+w, t-run, l+w, t-rise)
+    if rise < h { pt(p, l+w, b+rise) }
+    q(p, l+w, b+run, r, b+51)
+    pt(p, r-64, b)
+    q(p, l, b+run-16, l, b+rise)
+    if rise < h { pt(p, l, t-rise) }
+    q(p, l, t-run+16, r-64, t)
+    close(p)
+    a
+}
+
+fn brace(p: *Pen, h: i64) -> i64 {
+    let a = 495 + min(237, h/9)
+    let x = a/2-53
+    let u = x+86
+    let l = 34
+    let r = a-48
+    let t = AXIS+h
+    let b = AXIS-h
+    let z = r-59
+    let shoulder = min(h/2, 370)
+    let waist = min(h/3, 278)
+    pt(p, l, AXIS+38)
+    turn(p, x, AXIS+38, x, AXIS+waist)
+    pt(p, x, t-shoulder)
+    turn(p, x, t, z, t)
+    pt(p, r, t)
+    pt(p, r-14, t-STROKE)
+    pt(p, z, t-STROKE)
+    turn(p, u, t-STROKE, u, t-shoulder)
+    pt(p, u, AXIS+waist)
+    q(p, u, AXIS+53, x-32, AXIS)
+    q(p, u, AXIS-53, u, AXIS-waist)
+    pt(p, u, b+shoulder)
+    turn(p, u, b+STROKE, z, b+STROKE)
+    pt(p, r, b+STROKE)
+    pt(p, r-14, b)
+    pt(p, z, b)
+    turn(p, x, b, x, b+shoulder)
+    pt(p, x, AXIS-waist)
+    turn(p, x, AXIS-38, l, AXIS-38)
+    close(p)
+    a
+}
+
+fn root(p: *Pen, h: i64) -> i64 {
+    let a = 700 + min(260, h/6)
+    let t = AXIS+h
+    let b = AXIS-h
+    let x = a-170
+    let rise = min(2*h, 1820)
+    pt(p, 14, b+424)
+    pt(p, 140, b+505)
+    pt(p, 335, b+162)
+    pt(p, x, b+rise)
+    if rise < 2*h { pt(p, x, t) }
+    pt(p, a+26, t)
+    pt(p, a+26, t-32)
+    pt(p, x+80, t-55)
+    if rise < 2*h { pt(p, x+80, b+rise-8) }
+    pt(p, 366, b)
+    pt(p, 291, b)
+    pt(p, 108, b+394)
+    pt(p, 50, b+362)
+    close(p)
+    a
+}
+
+fn fence(p: *Pen, cp: i64, size: i64) -> i64 {
+    let h = size/2
+    let b = AXIS-h
+    let t = AXIS+h
+    if cp == 0x221a { return root(p, h) }
+    if cp == 0x7c || cp == 0x2223 || cp == 0x2225 {
+        let pair = cp == 0x2225
+        let a = if pair { 465 } else { 283 }
+        box(p, 102, b, 102+STROKE, t)
+        if pair { box(p, 284, b, 284+STROKE, t) }
+        return a
+    }
+    var a = 0
+    if cp == 40 || cp == 41 { a = parenthesis(p, h) }
+    else if cp == 123 || cp == 125 { a = brace(p, h) }
+    else if cp == 0x27e8 || cp == 0x27e9 {
+        a = 337 + min(668, h/3)
+        let r = a-67
+        poly(p, [[64,AXIS],[r-89,t],[r,t],[153,AXIS],[r,b],[r-89,b]])
+    } else {
+        a = 392 + min(168, h/10)
+        box(p, 85, b, 85+STROKE, t)
+        if cp != 0x230a && cp != 0x230b { box(p, 85, t-STROKE, a-46, t) }
+        if cp != 0x2308 && cp != 0x2309 { box(p, 85, b, a-46, b+STROKE) }
+    }
+    if cp == 41 || cp == 93 || cp == 125 || cp == 0x27e9 || cp == 0x2309 || cp == 0x230b {
+        mirror(p, a)
+    }
+    a
+}
+
+fn integral(p: *Pen, size: i64) -> i64 {
+    let h = size/2
+    let m = 273+h/12
+    let x = m-58
+    let u = m+58
+    let t = AXIS+h
+    let b = AXIS-h
+    pt(p, m-246, b+21)
+    pt(p, m-218, b+121)
+    q(p, x, b+47, x, b+236)
+    pt(p, x, t-240)
+    turn(p, x, t, m+133, t)
+    q(p, m+189, t, m+246, t-21)
+    pt(p, m+218, t-121)
+    q(p, u, t-47, u, t-236)
+    pt(p, u, b+240)
+    turn(p, u, b, m-133, b)
+    q(p, m-189, b, m-246, b+21)
+    close(p)
+    for i in 0..p.points.len {
+        let v = p.points.data+i
+        v.x += (v.y-AXIS)/12
+    }
+    2*m
+}
+
+fn operator(p: *Pen, cp: i64, size: i64) -> i64 {
+    if cp == 0x222b { return integral(p, size) }
+    let m = 213 + size/4
+    let a = 2*m
+    let h = size/2
+    let t = AXIS+h
+    let b = AXIS-h
+    let w = 71 + size/48
+    if cp == 0x2211 {
+        let x = m+81
+        let l = 59
+        let r = a-59
+        poly(p, [[l,b],[l,b+w-20],[x-w,AXIS],[l,t-w+20],[l,t],[r,t],
+                 [r,t-w],[l+w+35,t-w],[x+w/3,AXIS+32],[x+w/3,AXIS-32],
+                 [l+w+35,b+w],[r,b+w],[r,b]])
+    } else if cp == 0x220f || cp == 0x2210 {
+        let y = if cp == 0x220f { t-w } else { b }
+        box(p, 35, y, a-35, y+w)
+        box(p, 138, b, 138+w, t)
+        box(p, a-138-w, b, a-138, t)
+    } else {
+        let s = if cp == 0x22c1 || cp == 0x22c3 { -1 } else { 1 }
+        let start = AXIS-s*h
+        let end = AXIS+s*h
+        let l = 65
+        let r = a-l
+        if cp == 0x22c0 || cp == 0x22c1 {
+            poly(p, [[l,start],[m-w/2,end],[m+w/2,end],[r,start],
+                     [r-w-13,start],[m,end-s*2*w],[l+w+13,start]])
+        } else {
+            let y = end-s*(m-l)
+            pt(p, l, start)
+            pt(p, l, y)
+            turn(p, l, end, m, end)
+            turn(p, r, end, r, y)
+            pt(p, r, start)
+            pt(p, r-w, start)
+            pt(p, r-w, y)
+            turn(p, r-w, end-s*w, m, end-s*w)
+            turn(p, l+w, end-s*w, l+w, y)
+            pt(p, l+w, start)
+            close(p)
+        }
+    }
+    a
+}
+
+fn arrow_head(p: *Pen, l: i64, tip: i64) {
+    let y = AXIS
+    let x = tip-241
+    poly(p, [[l,y+36],[tip-108,y+36],[x-54,y+205],[x,y+259],
+             [tip,y+18],[tip,y-18],[x,y-259],[x-54,y-205],[tip-108,y-36],[l,y-36]])
+}
+
+fn arrow(p: *Pen, cp: i64, a: i64) {
+    arrow_head(p, 47, a-47)
+    if cp == 0x21a6 || cp == 0x27fc { box(p, 47, AXIS-190, 119, AXIS+190) }
+    if cp == 0x2190 || cp == 0x27f5 { mirror(p, a) }
+}
+
+// A long annotation can exceed any fixed set of arrow sizes. The end
+// pieces and the repeating shaft overlap only along their straight edges.
+fn arrow_assembly(f: *Font, cp: i64, b: *Buffer) {
+    let p = f.p
+    let y = AXIS
+    let left = cp == 0x2190 || cp == 0x27f5
+    let bar = cp == 0x21a6 || cp == 0x27fc
+    box(p, 47, y-36, 445, y+36)
+    if bar { box(p, 47, y-190, 119, y+190) }
+    if left { mirror(p, 445) }
+    let tail = store(f, -1, 445)
+    box(p, 0, y-36, 426, y+36)
+    let shaft = store(f, -1, 426)
+    arrow_head(p, 0, 565)
+    if left { mirror(p, 612) }
+    let head = store(f, -1, 612)
+    words(b, [0, 0, 3])
+    if left { words(b, [head, 0, 265, 612, 0]) }
+    else { words(b, [tail, 0, 265, 445, 0]) }
+    words(b, [shaft, 265, 265, 426, 1])
+    if left { words(b, [tail, 265, 0, 445, 0]) }
+    else { words(b, [head, 265, 0, 612, 0]) }
+}
+
+fn accent(p: *Pen, cp: i64, a: i64) {
+    if cp == 0xaf { box(p, 0, 640, a, 704); return }
+    let m = a/2
+    let d = min(274, 118+a/13)
+    let t = 617+d
+    if cp == 94 || cp == 0x2c6 {
+        poly(p, [[16,617],[m-32,t],[m+32,t],[a-16,617],[a-70,572],[m,t-68],[70,572]])
+    } else {
+        let left = a/4
+        let right = a-left
+        pt(p, 17, 634)
+        q(p, a/9, t, left, t)
+        q(p, m*3/4, t, m, 655+d/2)
+        q(p, m*5/4, 684, right, 684)
+        q(p, a-a/9, 684, a-60, t-37)
+        pt(p, a-17, t-75)
+        q(p, a-a/9, 617, right, 617)
+        q(p, m*5/4, 617, m, 588+d/2)
+        q(p, m*3/4, t-67, left, t-67)
+        q(p, a/9, t-67, 60, 672)
+        close(p)
+    }
+}
+
+type Shape = Fence | Operator | Arrow | Accent
+
+fn construct(f: *Font, entries: *Vec(Construction), cp: i64, shape: Shape, sizes: []i64) {
+    let id = f.ids[cp]
+    if id == 0 { fatal("missing base shape in math variant") }
+    let g = f.glyphs.data[id]
+    let vertical = match shape { Fence => true, Operator => true, Arrow => false, Accent => false }
+    let original = if vertical { g.top - g.bottom } else { g.width }
+    let b = buffer(f.mem)
+    let extend = match shape { Arrow => true, Accent => cp == 0xaf, _ => false }
+    let assembly = if extend { 8 + 4*sizes.len } else { 0 }
+    words(b, [assembly, sizes.len + 1, id, original])
+    var previous = original
+    for size in sizes {
+        if size <= previous { fatal("unordered sizes in math variant") }
+        let advance = match shape {
+            Fence => fence(f.p, cp, size)
+            Operator => operator(f.p, cp, size)
+            Arrow => { arrow(f.p, cp, size); size }
+            Accent => { accent(f.p, cp, size); size }
+        }
+        words(b, [store(f, -1, advance), size])
+        previous = size
+    }
+    if cp == 0xaf {
+        // All three parts share one outline. Only the middle can repeat.
+        accent(f.p, cp, 420)
+        let part = store(f, -1, 420)
+        words(b, [0, 0, 3, part, 0, 180, 420, 0, part, 180, 180, 420, 1, part, 180, 0, 420, 0])
+    } else if extend { arrow_assembly(f, cp, b) }
+    // Coverage order is determined by glyph IDs, not by Unicode order.
+    var i = entries.len
+    push(entries, Construction { id, data: b })
+    while i > 0 && entries.data[i-1].id > id {
+        entries.data[i] = entries.data[i-1]
+        i -= 1
+    }
+    entries.data[i] = Construction { id, data: b }
+}
+
+pub fn variants(f: *Font) -> Variants {
+    let vertical = new(Construction, f.mem)
+    let horizontal = new(Construction, f.mem)
+    let first = f.glyphs.len
+    for cp in [40, 41, 91, 93, 123, 124, 125, 0x221a, 0x2223, 0x2225,
+               0x2308, 0x2309, 0x230a, 0x230b, 0x27e8, 0x27e9] {
+        construct(f, vertical, cp, Fence, [1200, 1460, 1760, 2130, 2560, 3110, 3710, 4560, 5480, 6550])
+    }
+    for cp in [0x220f, 0x2210, 0x2211, 0x222b, 0x22c0, 0x22c1, 0x22c2, 0x22c3] {
+        construct(f, vertical, cp, Operator, [1350, 1740, 2180, 2720])
+    }
+    let last = f.glyphs.len-1
+    for cp in [0x2190, 0x2192, 0x21a6, 0x27f5, 0x27f6, 0x27fc] {
+        construct(f, horizontal, cp, Arrow, [1310, 1590, 1840, 2150, 2570, 3040])
+    }
+    for cp in [94, 126, 0xaf, 0x2c6, 0x2dc] {
+        construct(f, horizontal, cp, Accent, [640, 728, 863, 1040, 1280, 1670, 2260, 2990, 4100])
+    }
+    let b = buffer(f.mem)
+    let v = 10 + 2*(vertical.len + horizontal.len)
+    let h = v + 4 + 2*vertical.len
+    words(b, [40, v, h, vertical.len, horizontal.len])
+    var offset = h + 4 + 2*horizontal.len
+    for entries in [vertical, horizontal] {
+        for entry in view(entries) {
+            word(b, offset)
+            offset += entry.data.len
+        }
+    }
+    for entries in [vertical, horizontal] {
+        words(b, [1, entries.len])
+        for entry in view(entries) { word(b, entry.id) }
+    }
+    for entries in [vertical, horizontal] {
+        for entry in view(entries) { append(b, entry.data.data, entry.data.len) }
+    }
+    Variants { data: b, first, last }
+}

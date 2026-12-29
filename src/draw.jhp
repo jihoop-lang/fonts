@@ -82,6 +82,15 @@ pub fn shift(p: *Pen, dx: i64, dy: i64) {
     }
 }
 
+// Fit just the latest drawing into a control picture or a small figure.
+pub fn fit(p: *Pen, first: i64, advance: i64, x: i64, y: i64, sx: i64, sy: i64) {
+    for i in first..p.points.len {
+        let v = p.points.data + i
+        v.x = x + (v.x - advance / 2) * sx / 100
+        v.y = y + v.y * sy / 100
+    }
+}
+
 // Slant the Latin drawings by nine degrees about the writing line.
 // Allow small optical shifts, then fit just the overhanging letters.
 // Large shifts would make AV and VA alternate between tight and loose.

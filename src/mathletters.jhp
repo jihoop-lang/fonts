@@ -1,0 +1,229 @@
+// Unicode mathematical alphabets. Keep the slanted runs contiguous for
+// the italic correction and top accent coverage in the MATH table.
+import "draw.jhp" { Pen, pt, q, turn, close, cut, poly, box, ring, pick }
+import "glyphs.jhp" { Font, map, store }
+import "upper.jhp" { upper }
+import "lower.jhp" { lower }
+import "digits.jhp" { digit }
+import "greek.jhp" { greek_letter }
+import "notation.jhp" { partial }
+import "mathblackboard.jhp" as blackboard
+import "mathscript.jhp" as cursive
+import "mathfraktur.jhp" as fraktur
+import "symbols.jhp" { wave }
+
+fn spaces(f: *Font) {
+    for i, size in [500, 1000, 500, 1000, 333, 250, 167, 580, 274, 167, 100] {
+        store(f, 0x2000+i, size);
+    }
+    store(f, 0x205f, 222);
+    map(f, 0x202f, f.ids[0x2009])
+    let zero = store(f, 0x2061, 0)
+    for cp in [0x2062, 0x2063, 0x2064] { map(f, cp, zero) }
+    // The double vertical line and the parallel sign share their variants.
+    map(f, 0x2016, f.ids[0x2225])
+}
+
+fn symbols(f: *Font) {
+    let p = f.p
+    // The loops of infinity share their crossing on the mathematical axis.
+    pt(p, 428, 356)
+    q(p, 303, 535, 213, 535)
+    turn(p, 26, 535, 26, 304)
+    turn(p, 26, 73, 213, 73)
+    q(p, 311, 73, 428, 252)
+    q(p, 545, 73, 643, 73)
+    turn(p, 830, 73, 830, 304)
+    turn(p, 830, 535, 643, 535)
+    q(p, 553, 535, 428, 356)
+    close(p)
+    for s in [-1, 1] {
+        let x = 428+s*215
+        let l = 428+s*322
+        let tip = 428+s*48
+        pt(p, tip, 304)
+        q(p, 428+s*139, 457, x, 457)
+        turn(p, l, 457, l, 304)
+        turn(p, l, 151, x, 151)
+        q(p, 428+s*139, 151, tip, 304)
+        cut(p)
+    }
+    store(f, 0x221e, 856);
+    for y in [-42, 265, 572] { box(p, 66, y, 514, y+78) }
+    box(p, 432, -42, 514, 650)
+    store(f, 0x2203, 580);
+    for cp in [0x2209, 0x2282, 0x2283] {
+        let d = if cp == 0x2283 { -1 } else { 1 }
+        let l = 290-d*237
+        let r = 290+d*237
+        let x = l+d*78
+        pt(p, r, 565)
+        pt(p, 290, 565)
+        turn(p, l, 565, l, 304)
+        turn(p, l, 43, 290, 43)
+        pt(p, r, 43)
+        pt(p, r, 121)
+        pt(p, 290, 121)
+        turn(p, x, 121, x, 304)
+        turn(p, x, 487, 290, 487)
+        pt(p, r, 487)
+        close(p)
+        if cp == 0x2209 {
+            box(p, 53, 265, 527, 343)
+            poly(p, [[106,-34],[184,-34],[483,642],[405,642]])
+        }
+        store(f, cp, 580);
+    }
+    ring(p, 63, -24, 719, 632, 79, 75)
+    poly(p, [[84,-61],[167,-61],[703,669],[620,669]])
+    store(f, 0x2205, 782);
+    wave(p, 304)
+    store(f, 0x223c, 580);
+    for y in [168, 440] { box(p, 53, y-37, 527, y+37) }
+    box(p, 253, -12, 327, 348)
+    store(f, 0x2213, 580);
+    for s in [-1, 1] {
+        let x = 502+s*460
+        poly(p, [[x,322],[x-s*254,576],[x-s*308,522],[x-s*90,304],
+                 [x-s*308,86],[x-s*254,32],[x,286]])
+    }
+    for y in [218, 390] { box(p, 174, y-36, 831, y+36) }
+    store(f, 0x21d4, 1004);
+}
+
+// A variable can overhang its advance. Unlike the fixed-width italic,
+// preserve these overhangs for the typesetter to space around scripts.
+fn save(f: *Font, cp: i64, a: i64) {
+    let p = f.p
+    if p.italic {
+        for i in 0..p.points.len {
+            let v = p.points.data+i
+            v.x += (v.y-248)*19/100 + 10
+        }
+    }
+    store(f, cp, a + (if p.italic { 20 } else { 0 }));
+}
+
+fn latin(f: *Font, start: i64) {
+    for i in 0..52 {
+        let a = if i < 26 { upper(f.p, (65+i) as u8) } else { lower(f.p, (97+i-26) as u8) }
+        let cp = start+i
+        // Italic h predates the supplementary mathematical alphabet.
+        save(f, if cp == 0x1d455 { 0x210e } else { cp }, a)
+    }
+}
+
+fn greek_symbol(p: *Pen, cp: i64) -> i64 {
+    if cp == 0x2202 { partial(p); return 580 }
+    if cp == 0x2207 {
+        let a = greek_letter(p, 0x394)
+        for i in 0..p.points.len {
+            let v = p.points.data+i
+            v.x = a - v.x
+            v.y = 716 - v.y
+        }
+        return a
+    }
+    if cp == 0x3f4 {
+        let a = greek_letter(p, 0x398)
+        box(p, 104, 319, a-104, 397)
+        return a
+    }
+    if cp == 0x3d1 {
+        let w = pick(p, 82, 112)
+        let h = pick(p, 72, 98)
+        pt(p, 40, 236)
+        turn(p, 40, -10, 262, -10)
+        turn(p, 540, -10, 540, 369)
+        turn(p, 540, 765, 284, 765)
+        turn(p, 80, 765, 80, 569)
+        turn(p, 80, 350, 314, 350)
+        pt(p, 599, 350)
+        pt(p, 599, 350+h)
+        pt(p, 318, 350+h)
+        turn(p, 80+w, 350+h, 80+w, 574)
+        turn(p, 80+w, 765-h, 284, 765-h)
+        turn(p, 540-w, 765-h, 540-w, 365)
+        turn(p, 540-w, h-10, 262, h-10)
+        turn(p, 40+w, h-10, 40+w, 236)
+        close(p)
+        return 628
+    }
+    if cp == 0x3f0 {
+        let w = pick(p, 85, 120)
+        pt(p, 94, 0)
+        pt(p, 94+w, 0)
+        pt(p, 94+w, 360)
+        q(p, 94+w, 568, 26, 540)
+        pt(p, 31, 466)
+        q(p, 94, 475, 94, 370)
+        close(p)
+        poly(p, [[129,253],[429,540],[439+w,540],[286,300],[554,0],
+                 [533-w,0],[215,238],[129,164]])
+        return 585
+    }
+    if cp == 0x3f1 {
+        let w = pick(p, 88, 124)
+        let h = pick(p, 77, 107)
+        ring(p, 52, -10, 538, 550, w, h)
+        pt(p, 52, 268)
+        pt(p, 52+w, 268)
+        pt(p, 52+w, 12)
+        turn(p, 52+w, h-220, 346, h-220)
+        pt(p, 334, -220)
+        turn(p, 52, -220, 52, 16)
+        close(p)
+        return 580
+    }
+    if cp == 0x3d6 {
+        let a = greek_letter(p, 0x3c9)
+        box(p, 37, 540-pick(p, 77, 107), a-37, 540)
+        return a
+    }
+    greek_letter(p, cp)
+}
+
+fn greek(f: *Font, start: i64) {
+    // The capital theta symbol occupies the gap before capital sigma.
+    for i in 0..25 {
+        let cp = if i == 17 { 0x3f4 } else { 0x391+i }
+        save(f, start+i, greek_symbol(f.p, cp))
+    }
+    save(f, start+25, greek_symbol(f.p, 0x2207))
+    for i in 0..25 { save(f, start+26+i, greek_letter(f.p, 0x3b1+i)) }
+    for i, cp in [0x2202, 0x3f5, 0x3d1, 0x3f0, 0x3d5, 0x3f1, 0x3d6] {
+        save(f, start+51+i, greek_symbol(f.p, cp))
+    }
+}
+
+pub fn letters(f: *Font) -> i64 {
+    spaces(f)
+    symbols(f)
+    blackboard.alphabet(f)
+    cursive.alphabet(f)
+    fraktur.alphabet(f)
+    // Upright Gori already provides the matching sans-serif alphabet.
+    for i in 0..52 {
+        let c = if i < 26 { 65+i } else { 97+i-26 }
+        map(f, 0x1d5a0+i, f.ids[c])
+    }
+    for i in 0..10 { map(f, 0x1d7e2+i, f.ids[48+i]) }
+    for cp in [0x3f4, 0x2207, 0x3d1, 0x3f0, 0x3f1, 0x3d6] {
+        save(f, cp, greek_symbol(f.p, cp))
+    }
+    f.p.bold = true
+    latin(f, 0x1d400)
+    greek(f, 0x1d6a8)
+    for i in 0..10 { save(f, 0x1d7ce+i, digit(f.p, (48+i) as u8)) }
+    let first = f.glyphs.len
+    f.p.italic = true
+    f.p.bold = false
+    latin(f, 0x1d434)
+    greek(f, 0x1d6e2)
+    f.p.bold = true
+    latin(f, 0x1d468)
+    greek(f, 0x1d71c)
+    f.p.italic = false
+    f.p.bold = false
+    first
+}

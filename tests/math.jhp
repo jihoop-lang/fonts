@@ -1,0 +1,159 @@
+import std.string { view }
+import std.task { Context, read }
+import std.testing { expect, expect_equal }
+import std.utf8 { decode_at }
+import "../src/glyphs.jhp" { Font }
+import "../src/mathtype.jhp" { face, generate }
+import "../src/truetype.jhp" { checksum }
+import "../testing/truetype.jhp" { field, field32, table, check_cmaps }
+
+fn saved(ctx: *Context) = read(ctx, "specimen/JihoopGoriMath-Regular.ttf")
+
+// Reproduce the distributed face and read its axis, script sizes and fraction rule.
+pub fn test_specimen(ctx: *Context) {
+    let font = saved(ctx)
+    expect(font == str(view(generate(ctx.mem))))
+    expect_equal(checksum(font), 0xb1b0afba)
+    expect_equal(field(table(font, "head"), 18), 1000)
+    let math = table(font, "MATH")
+    expect_equal(field32(math, 0), 0x10000)
+    let at = field(math, 4)
+    expect_equal(field(math, at), 76)
+    expect_equal(field(math, at+2), 60)
+    expect_equal(field(math, at+12), 304)
+    expect_equal(field(math, at+144), 64)
+    expect_equal(field(math, 6), at+214)
+}
+
+fn visible(f: *Font, text: str) {
+    var i = 0
+    while i < text.len {
+        let cp = decode_at(text, i)
+        expect(cp.valid)
+        let id = f.ids[cp.code]
+        expect(id > 0 && id < f.glyphs.len)
+        let g = f.glyphs.data[id]
+        expect(g.width > 0 && g.points > 0 && g.top > g.bottom && g.right > g.left)
+        i += cp.width
+    }
+}
+
+// MathML identifiers use the Unicode italic letters, including the separate h.
+pub fn test_alphabets(ctx: *Context) {
+    let f = face(ctx.mem)
+    check_cmaps(f, table(saved(ctx), "cmap"))
+    for cp in 0x1d400..0x1d49c { expect_equal(f.ids[cp] == 0, cp == 0x1d455) }
+    for cp in 0x1d6a8..0x1d756 { expect(f.ids[cp] > 0) }
+    visible(f, "𝐅₂ℎ𝑡𝜋𝛼𝜕𝜖𝖡𝗈𝗈𝗅")
+    visible(f, "𝔸𝔹ℂ𝔻𝔼𝔽𝔾ℍ𝕀𝕁𝕂𝕃𝕄ℕ𝕆ℙℚℝ𝕊𝕋𝕌𝕍𝕎𝕏𝕐ℤ")
+    visible(f, "𝒜ℬ𝒞𝒟ℰℱ𝒢ℋℐ𝒥𝒦ℒℳ𝒩𝒪𝒫𝒬ℛ𝒮𝒯𝒰𝒱𝒲𝒳𝒴𝒵")
+    visible(f, "𝒶𝒷𝒸𝒹ℯ𝒻ℊ𝒽𝒾𝒿𝓀𝓁𝓂𝓃ℴ𝓅𝓆𝓇𝓈𝓉𝓊𝓋𝓌𝓍𝓎𝓏")
+    visible(f, "𝔄𝔅ℭ𝔇𝔈𝔉𝔊ℌℑ𝔍𝔎𝔏𝔐𝔑𝔒𝔓𝔔ℜ𝔖𝔗𝔘𝔙𝔚𝔛𝔜ℨ")
+    visible(f, "𝔞𝔟𝔠𝔡𝔢𝔣𝔤𝔥𝔦𝔧𝔨𝔩𝔪𝔫𝔬𝔭𝔮𝔯𝔰𝔱𝔲𝔳𝔴𝔵𝔶𝔷")
+    visible(f, "∞∃∉∅⊂⇔∪∼∓")
+    expect_equal(f.ids[0x2016], f.ids[0x2225])
+    for i, cp in [0x2005, 0x2009, 0x200a, 0x2061, 0x2062, 0x2063, 0x2064] {
+        let widths = [250, 167, 100, 0, 0, 0, 0]
+        let id = f.ids[cp]
+        expect(id > 0 && f.glyphs.data[id].points == 0)
+        expect_equal(f.glyphs.data[id].width, widths[i])
+    }
+}
+
+// Script and accent offsets are indexed by the complete italic range.
+pub fn test_attachments(ctx: *Context) {
+    let f = face(ctx.mem)
+    let math = table(saved(ctx), "MATH")
+    let info = field(math, 6)
+    for i in 0..2 {
+        let values = info + field(math, info+2*i)
+        let coverage = values + field(math, values)
+        let first = field(math, coverage+4)
+        let last = field(math, coverage+6)
+        expect_equal(field(math, coverage), 2)
+        expect_equal(field(math, coverage+2), 1)
+        expect_equal(field(math, values+2), last-first+1)
+        for cp in [0x1d434, 0x210e, 0x1d6e2, 0x1d71b, 0x1d755] {
+            let id = f.ids[cp]
+            expect(id >= first && id <= last)
+            let value = field(math, values+4+4*(id-first))
+            let width = f.glyphs.data[id].width
+            if i == 0 { expect(value < width/2) }
+            else { expect(value > 0 && value < width) }
+        }
+    }
+}
+
+fn check_assembly(f: *Font, math: str, at: i64, overlap: i64) {
+    expect_equal(field(math, at+4), 3)
+    for i in 0..3 {
+        let part = at + 6 + 10*i
+        let id = field(math, part)
+        expect(id > 0 && id < f.glyphs.len)
+        expect_equal(field(math, part+6), f.glyphs.data[id].width)
+        expect_equal(field(math, part+8), if i == 1 { 1 } else { 0 })
+        expect_equal(field(math, part+2) >= overlap, i > 0)
+        expect_equal(field(math, part+4) >= overlap, i < 2)
+    }
+}
+
+fn check_coverage(f: *Font, math: str, coverage: i64, text: str) {
+    var i = 0
+    while i < text.len {
+        let cp = decode_at(text, i)
+        expect(cp.valid)
+        var found = false
+        for j in 0..field(math, coverage+2) {
+            if field(math, coverage+4+2*j) == f.ids[cp.code] { found = true; break }
+        }
+        expect(found)
+        i += cp.width
+    }
+}
+
+// Fences, operators, arrows and accents have ordered variants and valid extenders.
+pub fn test_variants(ctx: *Context) {
+    let f = face(ctx.mem)
+    let math = table(saved(ctx), "MATH")
+    let start = field(math, 8)
+    let count = field(math, start+6)
+    var assemblies = 0
+    for axis in 0..2 {
+        let coverage = start + field(math, start+2+2*axis)
+        let offsets = start + 10 + 2*count*axis
+        let n = field(math, start+6+2*axis)
+        expect_equal(field(math, coverage), 1)
+        expect_equal(field(math, coverage+2), n)
+        if axis == 0 { check_coverage(f, math, coverage, "(){}[]|‖∣∥⟨⟩⌈⌉⌊⌋√∑∏∐∫⋀⋁⋂⋃") }
+        else { check_coverage(f, math, coverage, "^~¯ˆ˜←→↦⟵⟶⟼") }
+        var previous = 0
+        for i in 0..n {
+            let base = field(math, coverage+4+2*i)
+            expect(base > previous && base < f.glyphs.len)
+            previous = base
+            let list = start + field(math, offsets+2*i)
+            let variants = field(math, list+2)
+            expect(variants > 1)
+            expect_equal(field(math, list+4), base)
+            let assembly = field(math, list)
+            if assembly != 0 {
+                expect_equal(axis, 1)
+                check_assembly(f, math, list+assembly, field(math, start))
+                assemblies += 1
+            }
+            var size = 0
+            for j in 0..variants {
+                let id = field(math, list+4+4*j)
+                let length = field(math, list+6+4*j)
+                expect(id > 0 && id < f.glyphs.len && length > size)
+                let g = f.glyphs.data[id]
+                expect_equal(length, if axis == 0 { g.top-g.bottom } else { g.width })
+                if axis == 0 && j > 0 { expect_equal(g.top+g.bottom, 608) }
+                size = length
+            }
+            expect(size >= (if axis == 0 { 2400 } else { 3000 }))
+        }
+        expect(n > 0)
+    }
+    expect_equal(assemblies, 7)
+}

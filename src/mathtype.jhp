@@ -1,0 +1,72 @@
+// Jihoop Gori Math. MATH offsets follow the OpenType 1.9.1 specification
+// https://learn.microsoft.com/en-us/typography/opentype/spec/math
+import std.arena { Arena, Buffer, append, buffer }
+import "glyphs.jhp" { Font, word, words }
+import "gori.jhp" { draw }
+import "mathletters.jhp" { letters }
+import "mathvariants.jhp" { Variants, variants }
+import "style.jhp" { Style }
+import "truetype.jhp" { encode }
+
+fn constants(a: *Arena) -> *Buffer {
+    let b = buffer(a)
+    // Script and nested script percentages, minimum delimiter and large
+    // operator heights. Distances below use the same 1000-unit em as Gori.
+    words(b, [76, 60, 1460, 1320])
+    let distances: [51]i64 = [
+        100, 304, 540, 716,                // leading, axis, accent heights
+        206, 410, 96,                     // subscript
+        411, 358, 156, 265,               // superscript
+        214, 360, 49,                     // simultaneous scripts and spacing
+        128, 363, 125, 622,               // upper and lower limits
+        461, 709, 314, 585, 183, 312,     // vertical stacks
+        388, 312, 125, 125,               // stacks with extensible operators
+        432, 713, 322, 585,               // numerator and denominator shifts
+        103, 189, 64, 103, 189,           // gaps and fraction bar
+        302, 79,                          // skewed fractions
+        131, 64, 64, 131, 64, 64,         // overbars and underbars
+        92, 187, 64, 64, 245, -424        // radicals and degree placement
+    ]
+    for d in distances { words(b, [d, 0]) } // no device corrections
+    word(b, 61)
+    b
+}
+
+fn glyph_info(f: *Font, first: i64, last: i64, shapes: Variants) -> *Buffer {
+    let b = buffer(f.mem)
+    let n = last-first+1
+    let size = 4 + 4*n + 10
+    // Two sets of per-glyph values followed by extended-shape coverage.
+    words(b, [8, 8+size, 8+2*size, 0])
+    for accent in [false, true] {
+        words(b, [4+4*n, n])
+        for id in first..last+1 {
+            let g = f.glyphs.data[id]
+            let overhang = g.right-g.width+34
+            let center = (g.left+g.right)/2 + (g.top-g.bottom)*7/100
+            let value = if accent { center } else if overhang > 0 { overhang } else { 0 }
+            words(b, [value, 0])
+        }
+        words(b, [2, 1, first, last, 0])
+    }
+    words(b, [2, 1, shapes.first, shapes.last, 0])
+    b
+}
+
+pub fn face(a: *Arena) -> *Font {
+    let f = draw(a, zeroed(Style))
+    let first = letters(f)
+    let last = f.glyphs.len-1
+    let shapes = variants(f)
+    let params = constants(a)
+    let info = glyph_info(f, first, last, shapes)
+    let b = buffer(a)
+    words(b, [1, 0, 10, 10+params.len, 10+params.len+info.len])
+    for part in [params, info, shapes.data] { append(b, part.data, part.len) }
+    f.math = b
+    f
+}
+
+pub fn generate(a: *Arena) -> *Buffer {
+    encode(face(a), zeroed(Style))
+}

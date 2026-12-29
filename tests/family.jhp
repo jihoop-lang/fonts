@@ -1,6 +1,7 @@
 import std.arena as mem
 import std.string { view }
-import std.testing { expect, expect_equal }
+import std.testing { expect, expect_equal, fail }
+import std.utf8 { decode_at }
 import std.vec
 import "../src/gori.jhp" { draw, generate }
 import "../src/glyphs.jhp" { Font, Glyph }
@@ -9,8 +10,66 @@ import "../src/truetype.jhp" { checksum }
 
 fn at(f: *Font, code: i64) -> Glyph {
     let id = f.ids[code]
-    expect(id > 0 && id < f.glyphs.len)
+    if id <= 0 || id >= f.glyphs.len { fail(format(f.mem, f"missing glyph for character {code}")) }
     f.glyphs.data[id]
+}
+
+fn visible(f: *Font, text: str) {
+    var i = 0
+    while i < text.len {
+        let cp = decode_at(text, i)
+        expect(cp.valid)
+        let g = at(f, cp.code)
+        expect(g.contours > 0 && g.right > g.left && g.top > g.bottom)
+        if f.p.mono { expect_equal(g.width, CELL) }
+        i += cp.width
+    }
+}
+
+// Keep DEC graphics, shell prompts and shortcut labels legible in a single cell.
+pub fn test_terminal() {
+    let a = mem.arena()
+    defer mem.release(a)
+    for s in styles() {
+        mem.reset_arena(a)
+        let f = draw(a, s)
+        visible(f, "◆▒␉␌␍␊°±␤␋┘┐┌└┼⎺⎻─⎼⎽├┤┴┬│≤≥π≠£·")
+        visible(f, "‹›↳↵⇥⏎✓❯❮⌘↗↔╭╮╰╯☀★")
+        for cp in [0x1f312, 0x1f331] {
+            let g = at(f, cp)
+            expect_equal(g.width, if s.mono { 2*CELL } else { 1000 })
+            expect(g.contours > 0 && g.right > g.left && g.top > g.bottom)
+        }
+        var previous = 914
+        for cp in [0x23ba, 0x23bb, 0x2500, 0x23bc, 0x23bd] {
+            let g = at(f, cp)
+            expect(g.top < previous && g.left == 0 && g.right == g.width)
+            previous = g.bottom
+        }
+    }
+}
+
+// Read the same indices and mathematical names in prose, code and italic comments.
+pub fn test_notation() {
+    let a = mem.arena()
+    defer mem.release(a)
+    for s in styles() {
+        mem.reset_arena(a)
+        let f = draw(a, s)
+        visible(f, "π₁(S¹)≅ℤ/2ℤ→𝔽₂↦μᵧ∘ηₓ⇒ΩΣΓΔδαλεΟοσςω")
+        visible(f, "ηεμλαωϵδβτπΓΩ⇉①")
+        visible(f, "ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩαβγδεζηθικλμνξοπρςστυφχψωϕϵ")
+        visible(f, "√∫⌈⌉⌊⌋⋀∪∐")
+        visible(f, "≃⇒→⊣↦≤∈≅⊆⟼≥∣⟶⟵←′−ℵ∙∂∥⟨⟩∀¬⊥ℓ⊤∘∧∨×⊗∩⋅⊕∖⋁∑∏⋂⋃⋯∗ℶ")
+        visible(f, "ₐₙₚₘₖᵢⱼᵏᵐᵒᵖᵠᴸⁱⁿ₊₋⁺⁻")
+        for i in 0..10 {
+            let sup = [0x2070, 0xb9, 0xb2, 0xb3, 0x2074, 0x2075, 0x2076, 0x2077, 0x2078, 0x2079]
+            let below = at(f, 0x2080 + i)
+            let above = at(f, sup[i])
+            expect(below.bottom < 0 && above.bottom > below.top)
+            expect_equal(above.width, below.width)
+        }
+    }
 }
 
 // Keep all Latin cells aligned in Mono and tabular figures in both families.
@@ -23,9 +82,13 @@ pub fn test_spacing() {
         expect_equal(f.gsub != null, s.mono)
         expect_equal(at(f, 'i').width == at(f, 'W').width, s.mono)
         for c in 48..58 { expect_equal(at(f, c).width, CELL) }
-        for g in vec.view(f.glyphs) {
+        let acute = at(f, 0x301)
+        expect_equal(acute.width, 0)
+        expect(acute.left >= -at(f, 'e').width && acute.right < 0)
+        expect(acute.bottom > at(f, 'e').top && acute.top == at(f, 0xe9).top)
+        for i, g in vec.view(f.glyphs) {
             expect(g.top <= 914 && g.bottom >= -246)
-            if s.mono {
+            if s.mono && i != f.ids[0x301] {
                 expect(g.width == CELL || g.width == CELL * 2)
                 expect(g.left >= 0 && g.right <= g.width)
             }

@@ -3,7 +3,7 @@
 import std.arena { alloc_array }
 import "consonants.jhp" { consonant }
 import "draw.jhp" { Pen, pt, q, close, box, poly, pick }
-import "glyphs.jhp" { Font, wide, map, syllable }
+import "glyphs.jhp" { Font, wide, map, compound }
 
 // ㅏ ㅐ ㅑ ㅒ ㅓ ㅔ ㅕ ㅖ ㅗ ㅘ ㅙ ㅚ ㅛ ㅜ ㅝ ㅞ ㅟ ㅠ ㅡ ㅢ ㅣ
 fn vertical(v: i64) -> i64 {
@@ -294,12 +294,12 @@ pub fn add_hangul(f: *Font) {
             let cp = 0xac00 + (l * 21 + v) * 28
             let open = forms + v
             let closed = forms + v + 21
-            syllable(f, cp, [open.first[l], medial(open, k, v)])
+            compound(f, cp, [open.first[l], medial(open, k, v)]);
             let mid = medial(closed, k, v)
             let kind = vertical(v)
             let offset = if kind < 0 { 0 } else if kind == 0 || kind == 2 { 28 } else { 56 }
             for t in 1..28 {
-                syllable(f, cp + t, [closed.first[l], mid, tails[offset + t]])
+                compound(f, cp + t, [closed.first[l], mid, tails[offset + t]]);
             }
         }
     }

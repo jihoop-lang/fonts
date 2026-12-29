@@ -1,0 +1,235 @@
+// The double-struck alphabet draws a second stroke along the main stem
+// or bowl of each capital. F and Z are already in the plain text face.
+import std.io { fatal }
+import "draw.jhp" { Pen, pt, q, turn, close, cut, box, poly, ring }
+import "glyphs.jhp" { Font, store }
+
+fn stem(p: *Pen, x: i64, h: i64) {
+    box(p, x, 0, x+67, h)
+    box(p, x+129, 0, x+196, h)
+    box(p, x, 0, x+196, 72)
+    box(p, x, h-72, x+196, h)
+}
+
+fn bowl(p: *Pen, b: i64, t: i64, r: i64) {
+    let m = (b+t)/2
+    let x = if t-b > 530 { r-310 } else { r-217 }
+    pt(p, 220, t)
+    pt(p, x, t)
+    turn(p, r, t, r, m)
+    turn(p, r, b, x, b)
+    pt(p, 220, b)
+    pt(p, 220, b+72)
+    pt(p, x, b+72)
+    turn(p, r-82, b+72, r-82, m)
+    turn(p, r-82, t-72, x, t-72)
+    pt(p, 220, t-72)
+    close(p)
+}
+
+fn rounded(p: *Pen, c: u8) -> i64 {
+    if c == 'C' || c == 'G' {
+        pt(p, 696, 586)
+        q(p, 603, 727, 406, 727)
+        turn(p, 46, 727, 46, 358)
+        turn(p, 46, -11, 403, -11)
+        q(p, 608, -11, 703, 136)
+        pt(p, 643, 186)
+        q(p, 557, 65, 407, 65)
+        turn(p, 119, 65, 119, 358)
+        turn(p, 119, 651, 407, 651)
+        q(p, 554, 651, 632, 538)
+        close(p)
+        if c == 'G' {
+            box(p, 440, 298, 703, 372)
+            box(p, 623, 138, 703, 372)
+        }
+    } else {
+        ring(p, 46, -11, 728, 727, 79, 74)
+        if c == 'Q' { poly(p, [[421,225],[518,225],[720,-83],[623,-83]]) }
+    }
+    // An echo inside the left curve joins only at the two extrema.
+    pt(p, 410, 700)
+    turn(p, 190, 700, 190, 358)
+    turn(p, 190, 16, 410, 16)
+    pt(p, 432, 60)
+    turn(p, 262, 60, 262, 358)
+    turn(p, 262, 656, 432, 656)
+    close(p)
+    774
+}
+
+fn curved_stem(p: *Pen, c: u8) -> i64 {
+    if c == 'U' {
+        pt(p, 66, 716)
+        pt(p, 134, 716)
+        pt(p, 134, 265)
+        turn(p, 134, 62, 365, 62)
+        turn(p, 591, 62, 591, 265)
+        pt(p, 591, 716)
+        pt(p, 675, 716)
+        pt(p, 675, 248)
+        turn(p, 675, -11, 365, -11)
+        turn(p, 66, -11, 66, 248)
+        close(p)
+        pt(p, 196, 716)
+        pt(p, 264, 716)
+        pt(p, 264, 265)
+        q(p, 264, 92, 399, 58)
+        pt(p, 386, 24)
+        q(p, 196, 36, 196, 250)
+        close(p)
+        box(p, 66, 644, 264, 716)
+        return 744
+    }
+    box(p, 110, 644, 552, 716)
+    pt(p, 552, 716)
+    pt(p, 552, 245)
+    turn(p, 552, -11, 272, -11)
+    q(p, 88, -11, 32, 130)
+    pt(p, 102, 176)
+    q(p, 158, 61, 275, 61)
+    turn(p, 485, 61, 485, 252)
+    pt(p, 485, 716)
+    close(p)
+    pt(p, 356, 716)
+    pt(p, 424, 716)
+    pt(p, 424, 248)
+    q(p, 424, 44, 231, 19)
+    pt(p, 215, 64)
+    q(p, 356, 77, 356, 258)
+    close(p)
+    627
+}
+
+fn spine(p: *Pen) -> i64 {
+    pt(p, 588, 623)
+    pt(p, 539, 565)
+    q(p, 469, 654, 342, 654)
+    q(p, 151, 654, 151, 537)
+    q(p, 151, 466, 340, 417)
+    q(p, 600, 350, 600, 187)
+    turn(p, 600, -11, 323, -11)
+    q(p, 140, -11, 39, 117)
+    pt(p, 100, 172)
+    q(p, 193, 61, 325, 61)
+    q(p, 509, 61, 509, 176)
+    q(p, 509, 248, 321, 300)
+    q(p, 62, 371, 62, 525)
+    turn(p, 62, 727, 340, 727)
+    q(p, 502, 727, 588, 623)
+    close(p)
+    pt(p, 109, 527)
+    q(p, 149, 432, 332, 379)
+    q(p, 534, 324, 552, 189)
+    q(p, 502, 286, 333, 335)
+    q(p, 138, 387, 109, 527)
+    cut(p)
+    647
+}
+
+fn diagonal(p: *Pen, x: i64, y: i64, w: i64) {
+    poly(p, [[x,716],[x+w,716],[y+w,0],[y,0]])
+}
+
+fn diagonals(p: *Pen, c: u8) -> i64 {
+    if c == 'A' {
+        diagonal(p, 286, 20, 74)
+        diagonal(p, 411, 145, 74)
+        diagonal(p, 411, 680, 84)
+        box(p, 285, 644, 491, 716)
+        box(p, 270, 190, 601, 264)
+        box(p, 32, 0, 199, 49)
+        return 785
+    }
+    if c == 'X' {
+        diagonal(p, 36, 486, 82)
+        diagonal(p, 175, 625, 82)
+        diagonal(p, 600, 50, 89)
+        return 741
+    }
+    if c == 'Y' {
+        stem(p, 284, 359)
+        poly(p, [[16,716],[103,716],[357,282],[286,282]])
+        poly(p, [[154,716],[241,716],[439,355],[376,323]])
+        poly(p, [[634,716],[728,716],[478,291],[401,291]])
+        return 744
+    }
+    let wide = c == 'W'
+    let foot = if wide { 193 } else { 281 }
+    let edge = if wide { 342 } else { 430 }
+    diagonal(p, 20, foot, 73)
+    diagonal(p, 149, foot+129, 73)
+    diagonal(p, edge+foot-10, foot+123, 87)
+    box(p, foot, 0, foot+197, 53)
+    if !wide { return 792 }
+    diagonal(p, edge+foot-10, 716, 85)
+    diagonal(p, 965, 724, 85)
+    return 1073
+}
+
+fn capital(p: *Pen, c: u8) -> i64 {
+    if c == 'O' || c == 'Q' || c == 'C' || c == 'G' { return rounded(p, c) }
+    if c == 'J' || c == 'U' { return curved_stem(p, c) }
+    if c == 'S' { return spine(p) }
+    if c == 'A' || c == 'V' || c == 'W' || c == 'X' || c == 'Y' { return diagonals(p, c) }
+    if c == 'I' {
+        stem(p, 149, 716)
+        box(p, 43, 644, 451, 716)
+        box(p, 43, 0, 451, 72)
+        return 494
+    }
+    if c == 'T' {
+        stem(p, 260, 716)
+        box(p, 33, 644, 681, 716)
+        return 714
+    }
+    stem(p, 66, 716)
+    if c == 'B' {
+        bowl(p, 331, 716, 631)
+        bowl(p, 0, 403, 669)
+        return 720
+    }
+    if c == 'D' { bowl(p, 0, 716, 745); return 794 }
+    if c == 'P' || c == 'R' {
+        bowl(p, 258, 716, 680)
+        if c == 'R' { poly(p, [[374,296],[471,296],[690,0],[591,0]]) }
+        return 726
+    }
+    if c == 'E' || c == 'L' {
+        box(p, 218, 0, 601, 72)
+        if c == 'E' {
+            box(p, 218, 644, 601, 716)
+            box(p, 218, 330, 553, 404)
+        }
+        return 643
+    }
+    if c == 'K' {
+        poly(p, [[593,716],[697,716],[244,206],[244,329]])
+        poly(p, [[352,389],[406,451],[704,0],[602,0]])
+        return 734
+    }
+    if c == 'M' {
+        poly(p, [[172,716],[262,716],[497,213],[726,716],[811,716],[537,119],[452,119]])
+        box(p, 729, 0, 811, 716)
+        return 877
+    }
+    if c == 'N' || c == 'H' {
+        box(p, 633, 0, 715, 716)
+        if c == 'N' { diagonal(p, 180, 630, 82) }
+        else { box(p, 221, 325, 677, 399) }
+        return 781
+    }
+    fatal("unknown double-struck letter")
+}
+
+pub fn alphabet(f: *Font) {
+    let codes = [0x1d538,0x1d539,0x2102,0x1d53b,0x1d53c,0x1d53d,0x1d53e,0x210d,
+                 0x1d540,0x1d541,0x1d542,0x1d543,0x1d544,0x2115,0x1d546,0x2119,
+                 0x211a,0x211d,0x1d54a,0x1d54b,0x1d54c,0x1d54d,0x1d54e,0x1d54f,0x1d550,0x2124]
+    for i, cp in codes {
+        if cp == 0x1d53d || cp == 0x2124 { continue }
+        let a = capital(f.p, (65+i) as u8)
+        store(f, cp, a);
+    }
+}

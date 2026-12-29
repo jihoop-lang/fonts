@@ -1,3 +1,5 @@
 pub import "prototype.jhp" as prototype
 pub import "family.jhp" as family
+pub import "emoji.jhp" as emoji
+pub import "math.jhp" as math
 pub import "site.jhp" as site
