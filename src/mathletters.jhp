@@ -1,6 +1,6 @@
 // Unicode mathematical alphabets. Keep the slanted runs contiguous for
 // the italic correction and top accent coverage in the MATH table.
-import "draw.jhp" { Pen, pt, q, turn, close, cut, poly, box, ring, pick }
+import "draw.jhp" { Pen, pt, q, turn, close, cut, poly, box, ring, pick, shift }
 import "glyphs.jhp" { Font, map, store }
 import "upper.jhp" { upper }
 import "lower.jhp" { lower }
@@ -91,17 +91,26 @@ fn symbols(f: *Font) {
     store(f, 0x21d4, 1004);
 }
 
-// A variable can overhang its advance. Unlike the fixed-width italic,
-// preserve these overhangs for the typesetter to space around scripts.
+// MathML lays out a variable and an adjacent fence as separate tokens.
+// Fit the slanted contours between them, borrowing spare sidebearing
+// from the opposite side before increasing the advance.
 fn save(f: *Font, cp: i64, a: i64) {
     let p = f.p
-    if p.italic {
-        for i in 0..p.points.len {
-            let v = p.points.data+i
-            v.x += (v.y-248)*19/100 + 10
-        }
+    if !p.italic { store(f, cp, a); return }
+    var left = a
+    var right = 0
+    for i in 0..p.points.len {
+        let v = p.points.data+i
+        v.x += (v.y-248)*19/100 + 10
+        if v.x < left { left = v.x }
+        if v.x > right { right = v.x }
     }
-    store(f, cp, a + (if p.italic { 20 } else { 0 }));
+    let side = 18
+    let span = right-left+2*side
+    let advance = if span > a+20 { span } else { a+20 }
+    if left < side { shift(p, side-left, 0) }
+    else if right > advance-side { shift(p, advance-side-right, 0) }
+    store(f, cp, advance);
 }
 
 fn latin(f: *Font, start: i64) {

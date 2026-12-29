@@ -64,12 +64,16 @@ builds unhinted outlines without reading any installed or external fonts.
 
 ## Emoji and formulas
 
-[Gori Emoji](src/emoji.jhp) draws 100 color glyphs for the editor, terminal
-and manuals, including 😁, 🤔, 👍🏽, 🇰🇷 and 👩‍⚕️. The [drawings](src/emoji_art.jhp)
-reuse outlines and colors for expressions, skin tones and professions.
-The font uses COLR and CPAL version 0. Required ligatures match whole
-sequences, and variation selectors choose text or color for supported
-symbols. The set covers project examples and a selection of common emoji.
+[Gori Emoji](src/emoji.jhp) draws 241 color glyphs, including skin tones
+and joined forms. Try `🤔 🥹 👋🏽 👩🏽‍🔬 🏳️‍🌈 🚀 🇰🇷` in the tester at 18 px
+on both backgrounds. In Mono, each takes the same width as `한` or `AA`.
+
+The [faces](src/emoji_faces.jhp), [gestures and professions](src/emoji_people.jhp)
+and [symbols](src/emoji_symbols.jhp) share [outlines](src/emoji_art.jhp) and
+use COLR and CPAL version 0. Required ligatures match complete sequences.
+For symbols with text and emoji forms, VS15 and VS16 choose between them.
+Compare `⚠︎ ⚠️` and `✅︎ ✅️`. The set covers project examples and a selection
+of common emoji.
 
 [Gori Math](src/mathtype.jhp) adds an OpenType MATH table to the regular
 text face. It supplies script positions, fraction and radical spacing,

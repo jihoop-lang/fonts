@@ -1,20 +1,22 @@
 // A small COLR v0 face for both a native cell renderer and the web.
 // See https://learn.microsoft.com/en-us/typography/opentype/spec/colr
-import std.arena { Arena, Buffer, buffer, push, append }
+import std.arena { Arena, Buffer, buffer, push, append, alloc_array }
 import std.io { fatal }
 import std.vec
 import std.utf8 { decode_slice }
 import "glyphs.jhp" { Font, font, word, words, long, store, compound }
 import "draw.jhp" { Point, close, ring }
+import "draw.jhp" as pen
 import "ligatures.jhp" { Rule, rule, ligatures }
 import "style.jhp" { Style }
 import "truetype.jhp" { encode }
 
 struct Shape { path: []Point, id: i64 }
+type Pose = Upright | Inverted | Rolling
 struct Drawing {
     f: *Font, shapes: *vec.Vec(Shape), palette: *vec.Vec(i64)
     bases: *Buffer, layers: *Buffer, parts: *vec.Vec(i64), rules: *vec.Vec(Rule)
-    plain: [5]i64
+    plain: *i64, pose: Pose
 }
 
 fn same(a: []Point, b: []Point) -> bool {
@@ -48,27 +50,46 @@ fn color(d: *Drawing, rgb: i64) -> i64 {
     d.palette.len - 1
 }
 
+fn positioned(d: *Drawing, path: []Point) -> []Point {
+    if d.pose == Upright { return path }
+    // Rotate around the center of the em, 350 units above the baseline.
+    let result = vec.new(Point, d.f.mem)
+    for v in path {
+        let x = v.x - 500
+        let y = v.y - 350
+        let dx = if d.pose == Inverted { -x } else { (91*x - 42*y) / 100 }
+        let dy = if d.pose == Inverted { -y } else { (42*x + 91*y) / 100 }
+        vec.push(result, Point { x: 500 + dx, y: 350 + dy, on: v.on })
+    }
+    vec.view(result)
+}
+
 fn layer(d: *Drawing, rgb: i64, path: []Point) {
-    let id = outline(d, path)
+    let id = outline(d, positioned(d, path))
     vec.push(d.parts, id)
     words(d.layers, [id, color(d, rgb)])
 }
 
 include "emoji_art.jhp"
+include "emoji_faces.jhp"
+include "emoji_people.jhp"
+include "emoji_symbols.jhp"
 
+// Each drawing ends here. Register the complete cluster with its exact
+// run of layers, then start the next glyph with an empty component list.
 fn icon(d: *Drawing, text: str) {
-    vec.clear(d.parts)
-    let first = d.layers.len / 4
-    if !draw(d, text) || d.parts.len == 0 { fatal("no drawing for this emoji") }
+    if d.parts.len == 0 || d.parts.len > 64 { fatal("invalid emoji layer count") }
+    let first = d.layers.len / 4 - d.parts.len
     let base = decode_slice(text)
     let cp = if base.width == text.len { base.code } else { -1 }
     let id = compound(d.f, cp, vec.view(d.parts))
     if cp < 0 { vec.push(d.rules, rule(d.f, text, id)) }
     words(d.bases, [id, first, d.parts.len])
-    // The same silhouette without a COLR record honors text presentation.
     for i, code in selectors() {
-        if code == cp { d.plain[i] = compound(d.f, -1, vec.view(d.parts)) }
+        if code == cp { d.plain[i] = monochrome(d, cp) }
     }
+    vec.clear(d.parts)
+    d.pose = Upright
 }
 
 fn colors(d: *Drawing) {
@@ -95,7 +116,11 @@ fn colors(d: *Drawing) {
     d.f.cpal = cpal
 }
 
-fn selectors() = [0x2615, 0x2695, 0x2728, 0x2764, 0x1f39f]
+fn selectors() = [
+    0x2600, 0x2601, 0x2602, 0x2615, 0x2695, 0x26a0, 0x26a1, 0x2705, 0x270c,
+    0x2728, 0x2744, 0x274c, 0x2764, 0x2b50, 0x1f39f, 0x1f3f3, 0x1f44d, 0x1f44e,
+    0x1f4bb, 0x1f610
+]
 
 // Variation sequences use the plain silhouette for VS15. VS16 selects
 // the default painted glyph before matching joined emoji like heart on fire.
@@ -116,6 +141,7 @@ fn variations(d: *Drawing) -> *Buffer {
     long(b, 0)
     long(b, codes.len)
     for i, cp in codes {
+        if d.plain[i] == 0 { fatal("missing text presentation") }
         push(b, cp >> 16)
         words(b, [cp, d.plain[i]])
     }
@@ -135,21 +161,14 @@ pub fn emoji(a: *Arena) -> *Font {
     }
     var d = Drawing {
         f, shapes: vec.new(Shape, a), palette: vec.new(i64, a), parts: vec.new(i64, a),
-        bases: buffer(a), layers: buffer(a), rules: vec.new(Rule, a), plain: zeroed([5]i64)
+        bases: buffer(a), layers: buffer(a), rules: vec.new(Rule, a),
+        plain: alloc_array(i64, a, selectors().len), pose: Upright
     }
-    for text in ["😀", "😃", "😁", "😂", "😄", "😆", "😊", "😍", "😉", "🙂", "😐", "😮", "🙁", "😭",
-                 "🤔", "😅", "😇", "😎", "😜", "😡", "😢", "😴", "🥳", "🥺",
-                 "❤", "🔥", "❤‍🔥", "🇰🇷", "💻", "🌱", "🐇", "🐰", "☕", "🎟", "✨", "🌒", "🍎", "🍊", "🍐", "⚕"] {
-        icon(&d, text)
-    }
-    for tone in ["", "🏻", "🏼", "🏽", "🏾", "🏿"] {
-        icon(&d, format(a, f"👍{tone}"))
-        for person in ["👩", "👨", "🧑"] {
-            for job in ["", "‍💻", "‍⚕"] {
-                icon(&d, format(a, f"{person}{tone}{job}"))
-            }
-        }
-    }
+    expressions(&d)
+    objects(&d)
+    symbols(&d)
+    people(&d)
+    if d.parts.len != 0 { fatal("unfinished emoji drawing") }
     colors(&d)
     f.uvs = variations(&d)
     f.gsub = ligatures(f, "rlig", vec.view(d.rules))

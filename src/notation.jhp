@@ -249,7 +249,7 @@ pub fn delimiter(p: *Pen, cp: i64) -> i64 {
         return a
     }
     if cp == 0x2223 || cp == 0x2225 {
-        let count = cp - 0x2222
+        let count = if cp == 0x2225 { 2 } else { 1 }
         let a = width(p, count*182+101, CELL)
         for i in 0..count {
             let x = a/2 + 182*i - 91*(count-1)

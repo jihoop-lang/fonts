@@ -61,6 +61,8 @@ pub fn test_notation() {
         visible(f, "ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩαβγδεζηθικλμνξοπρςστυφχψωϕϵ")
         visible(f, "√∫⌈⌉⌊⌋⋀∪∐")
         visible(f, "≃⇒→⊣↦≤∈≅⊆⟼≥∣⟶⟵←′−ℵ∙∂∥⟨⟩∀¬⊥ℓ⊤∘∧∨×⊗∩⋅⊕∖⋁∑∏⋂⋃⋯∗ℶ")
+        expect_equal(at(f, 0x2223).contours, 1) // ∣
+        expect_equal(at(f, 0x2225).contours, 2) // ∥
         visible(f, "ₐₙₚₘₖᵢⱼᵏᵐᵒᵖᵠᴸⁱⁿ₊₋⁺⁻")
         for i in 0..10 {
             let sup = [0x2070, 0xb9, 0xb2, 0xb3, 0x2074, 0x2075, 0x2076, 0x2077, 0x2078, 0x2079]

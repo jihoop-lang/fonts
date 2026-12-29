@@ -60,6 +60,28 @@ pub fn test_alphabets(ctx: *Context) {
     }
 }
 
+// Keep slanted variables clear of the fences in D(f), V(I) and A[1/f].
+pub fn test_fences(ctx: *Context) {
+    let f = face(ctx.mem)
+    let samples = "𝑓𝐼𝑗𝐹𝑉𝑥𝒇𝑰𝒋𝛤𝜌𝜒"
+    var i = 0
+    while i < samples.len {
+        let cp = decode_at(samples, i)
+        expect(cp.valid)
+        let id = f.ids[cp.code]
+        expect(id > 0)
+        let g = f.glyphs.data[id]
+        for pair in [['(', ')'], ['[', ']']] {
+            let open = f.glyphs.data[f.ids[pair[0] as i64]]
+            let close = f.glyphs.data[f.ids[pair[1] as i64]]
+            // Leave at least 0.04 em between the neighboring outlines.
+            expect(open.width-open.right+g.left >= 40)
+            expect(g.width-g.right+close.left >= 40)
+        }
+        i += cp.width
+    }
+}
+
 // Script and accent offsets are indexed by the complete italic range.
 pub fn test_attachments(ctx: *Context) {
     let f = face(ctx.mem)
@@ -149,6 +171,10 @@ pub fn test_variants(ctx: *Context) {
                 let g = f.glyphs.data[id]
                 expect_equal(length, if axis == 0 { g.top-g.bottom } else { g.width })
                 if axis == 0 && j > 0 { expect_equal(g.top+g.bottom, 608) }
+                if base == f.ids[0x2225] {
+                    expect_equal(g.contours, 2)
+                    expect_equal(g.width, f.glyphs.data[base].width)
+                }
                 size = length
             }
             expect(size >= (if axis == 0 { 2400 } else { 3000 }))

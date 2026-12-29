@@ -13,6 +13,7 @@ const DESCENT = -246
 const GAP = 80
 const CAP = 716
 const XHEIGHT = 540
+const REVISION = 202
 
 fn min(a: i64, b: i64) = if a < b { a } else { b }
 fn max(a: i64, b: i64) = if a > b { a } else { b }
@@ -51,7 +52,7 @@ fn measure(glyphs: []Glyph) -> Stats {
 fn head(a: *Arena, s: Stats, style: Style) -> *Buffer {
     let b = buffer(a)
     long(b, 0x10000)
-    long(b, 13173) // version 0.201
+    long(b, (REVISION * 65536 + 500) / 1000)
     long(b, 0)   // checkSumAdjustment
     long(b, 0x5f0f3cf5)
     words(b, [3, 1000])
@@ -91,11 +92,11 @@ fn os2(f: *Font, s: Stats, style: Style) -> *Buffer {
     words(b, [4, avg, weight, 5, 0, 650, 600, 0, 100, 650, 600, 0, 360, 58, 282, 0])
     let emoji = f.colr != null
     if emoji {
-        // Pictorial, with space, joiner, symbols, dingbats, supplementary
+        // Pictorial, with space, joiner, arrows, symbols, dingbats, supplementary
         // characters and variation selectors. No Latin or Hangul coverage.
         for n in [5, 0, 0, 0, 0, 0, 0, 0, 0, 0] { push(b, n) }
         long(b, 0x80000001)
-        long(b, (1 << 14) | (1 << 15) | (1 << 25))
+        long(b, (1 << 5) | (1 << 14) | (1 << 15) | (1 << 25))
         long(b, 1 << 27)
     } else {
         let proportion = if style.mono { 9 } else { 3 }
@@ -146,9 +147,9 @@ fn names(f: *Font, style: Style) -> *Buffer {
         Name { id: 0, value: license.copyright() },
         Name { id: 1, value: name },
         Name { id: 2, value: weight },
-        Name { id: 3, value: format(a, f"0.201;{ps}") },
+        Name { id: 3, value: format(a, f"0.{REVISION};{ps}") },
         Name { id: 4, value: format(a, f"{name} {weight}") },
-        Name { id: 5, value: "Version 0.201" },
+        Name { id: 5, value: format(a, f"Version 0.{REVISION}") },
         Name { id: 6, value: ps },
         Name { id: 11, value: "https://github.com/jihoop-lang/fonts" },
         Name { id: 13, value: license.text(a) },

@@ -1,0 +1,472 @@
+fn thinking(d: *Drawing) {
+    // Leave room below the chin and keep the eyes on a sloping axis.
+    sphere(d, 53, 47, 46, false)
+    layer(d, 0xffeb83, [p(18,29), q(20,17), p(34,10), q(24,20), p(23,27), q(18,34)])
+    layer(d, INK, [p(28,17), q(39,4), p(49,15), q(54,21), p(46,19),
+                   q(38,12), p(32,20), q(25,23)])
+    layer(d, INK, [p(60,22), q(72,15), p(82,22), q(86,28), p(79,27),
+                   q(71,23), p(62,28), q(55,27)])
+    for center in [[37,32],[66,40]] {
+        let x = center[0]
+        let y = center[1]
+        oval(d, INK, x, y, 7, 8)
+        oval(d, 0xa76934, x-2, y-3, 2, 2)
+    }
+    layer(d, INK, [p(33,53), q(47,46), p(64,58), q(69,64), p(60,61),
+                   q(47,54), p(34,56), q(29,56)])
+    // The thumb rests on the cheek. A curved fingertip follows the chin,
+    // with open creases to suggest the three fingers curled underneath.
+    let edge = 0xbf5f14
+    layer(d, 0xfba21b, [p(12,56), q(25,56), p(28,71), q(53,64), q(71,65), p(60,76),
+                        p(50,79), p(47,90), p(16,86)])
+    layer(d, edge, [p(7,74), q(9,66), p(7,59), q(6,53), p(13,55), q(24,55), p(25,68),
+                    q(26,71), p(30,69), q(46,62), p(55,64), q(66,65), p(61,73),
+                    q(60,76), p(48,78), q(51,81), p(47,85), q(50,90), p(45,93),
+                    q(44,100), p(29,99), q(5,99), p(6,83)])
+    layer(d, 0xffcb42, [p(11,73), q(12,67), p(10,58), q(18,56), p(21,69),
+                        q(22,76), p(32,72), q(47,65), p(55,66), q(62,67), p(57,72),
+                        q(42,74), p(33,81), q(38,81), p(44,78), q(49,84), p(32,87),
+                        q(36,89), p(43,86), q(46,92), p(31,93), p(40,94), q(38,98), p(27,97),
+                        q(6,95), p(9,80)])
+    layer(d, 0xffe976, [p(11,73), q(12,67), p(10,58), q(18,56), p(21,69),
+                        q(22,76), p(32,72), q(47,65), p(55,67), q(62,68), p(57,72),
+                        q(42,74), p(33,81), q(38,81), p(44,78), q(45,82), p(31,86),
+                        q(26,92), p(19,92), q(7,91), p(9,80)])
+    layer(d, 0xfff5b0, [p(31,75), q(42,68), p(55,68), q(57,71), p(52,71), q(46,71)])
+}
+
+fn drop(d: *Drawing, x: i64, y: i64) {
+    layer(d, 0x268bc9, [p(x,y-23), q(x+21,y+9), p(x,y+12), q(x-21,y+9)])
+    layer(d, 0x52befa, [p(x,y-23), q(x+19,y+7), p(x,y+9), q(x-19,y+7)])
+    oval(d, 0xd7f8ff, x-4, y+1, 2, 4)
+}
+
+fn halo(d: *Drawing) {
+    // Trace the inside in reverse so the paper shows through on either side.
+    layer(d, 0x2baae6, [p(50,1), q(95,1), p(95,13), q(95,25), p(50,25),
+                        q(5,25), p(5,13), q(5,1), p(50,1), p(50,8), q(16,8), p(16,13),
+                        q(16,18), p(50,18), q(84,18), p(84,13), q(84,8), p(50,8)])
+    layer(d, 0xc3faff, [p(9,11), q(22,-1), p(76,5), q(28,4), p(9,14)])
+}
+
+fn zed(d: *Drawing, x: i64, y: i64, size: i64) {
+    let t = size / 4
+    layer(d, 0x3a71d8, [p(x,y), p(x+size,y), p(x+size,y+t), p(x+2*t,y+size-t),
+                        p(x+size,y+size-t), p(x+size,y+size), p(x,y+size),
+                        p(x,y+size-t), p(x+size-2*t,y+t), p(x,y+t)])
+}
+
+fn party(d: *Drawing) {
+    layer(d, 0x8153be, [p(8,4), p(49,14), q(31,18), p(13,40)])
+    layer(d, 0xff6492, [p(10,12), p(17,6), p(30,9), p(11,24)])
+    layer(d, 0x4acecc, [p(12,30), p(37,11), p(49,14), q(31,18), p(13,40)])
+    oval(d, 0xff6492, 8, 6, 6, 6)
+    layer(d, 0xff6492, [p(68,1), p(76,4), p(72,14), p(65,11)])
+    layer(d, 0x3086d6, [p(86,14), p(97,10), p(98,19), p(88,22)])
+    layer(d, 0x15a590, [p(97,28), p(99,38), p(93,40), p(90,30)])
+    oval(d, INK, 49, 66, 8, 10)
+    layer(d, 0x3386cc, [p(48,62), p(94,65), p(90,84), p(47,70)])
+    layer(d, 0x75ebe4, [p(62,63), p(71,64), p(68,77), p(59,74)])
+    box(d, 0xe7366b, 85, 62, 12, 24, 6)
+}
+
+// Keep each main stroke about a pixel wide even on a 14–17 px grid.
+// Color steps follow the rim. The highlight has the shape of Gori's i dot.
+fn sphere(d: *Drawing, x: i64, y: i64, r: i64, angry: bool) {
+    let warm = [0xef8b18,0xffa21c,0xffb11e,0xffbb24,0xffc42b,GOLD,0xffd338,0xffd83e,0xffdb44,0xffde49]
+    let hot = [0xc32b41,0xe5373b,0xf94938,0xff5d39,0xff663b,0xff7040,0xff7544,0xff7748,0xff7b49,0xff7f4b]
+    for i, shade in warm {
+        oval(d, if angry { hot[i] } else { shade }, x-i/4, y-i*3/4, r-i, r-i-i/4)
+    }
+}
+
+fn head(d: *Drawing, angry: bool) {
+    sphere(d, 50, 50, 48, angry)
+    layer(d, if angry { 0xffb16e } else { 0xffed91 },
+          [p(13,32), q(17,14), q(34,7), p(46,8), q(43,13), p(35,15),
+           q(24,19), p(20,28), q(18,32)])
+}
+
+// Splayed fingers, mirrored on the two sides of a hug.
+fn hugging_hand(d: *Drawing, x: i64, s: i64) {
+    for r in [5,3] {
+        let color = if r == 5 { 0xd97811 } else { 0xffed81 }
+        stroke(d, color, x, 82, x+5*s, 63, r)
+        stroke(d, color, x, 82, x-8*s, 60, r)
+        stroke(d, color, x, 82, x-17*s, 65, r)
+        stroke(d, color, x, 82, x-19*s, 76, r)
+        stroke(d, color, x, 82, x-16*s, 87, r)
+        oval(d, color, x, 83, 10+r, 11+r)
+    }
+    layer(d, GOLD, [p(x-13*s,88), q(x+4*s,99), p(x+12*s,76), q(x+17*s,93), p(x,97), q(x-9*s,98)])
+}
+
+fn reactions(d: *Drawing) {
+    head(d, false)
+    smile(d)
+    box(d, INK, 5, 26, 90, 6, 3)
+    for x in [30,70] {
+        box(d, INK, x-20, 22, 40, 34, 14)
+        box(d, 0xffdc65, x-15, 27, 30, 24, 10)
+        pupil(d, x, 39, 6, 8)
+    }
+    box(d, INK, 38, 70, 24, 15, 4)
+    for x in [40,51] { box(d, 0xfff9db, x, 72, 9, 11, 2) }
+    icon(d, "🤓")
+    expression(d, Happy, Smile)
+    hugging_hand(d, 25, 1)
+    hugging_hand(d, 75, -1)
+    icon(d, "🤗")
+    expression(d, Happy, Grin)
+    for r in [7,5] {
+        let color = if r == 7 { 0xd97419 } else { 0xffe777 }
+        stroke(d, color, 37, 82, 35, 61, r)
+        stroke(d, color, 41, 79, 58, 49, r)
+        stroke(d, color, 41, 79, 70, 54, r)
+        stroke(d, color, 41, 79, 76, 65, r)
+        stroke(d, color, 41, 79, 70, 77, r)
+        oval(d, color, 47, 79, 12+r, 13+r)
+    }
+    layer(d, GOLD, [p(31,83), q(48,98), p(70,75), q(48,112)])
+    icon(d, "🤭")
+    expression(d, Blushing, Surprise)
+    // Only the near eye peeks between the fingertips.
+    for s in [-1,1] {
+        let x = 50+26*s
+        for r in [7,5] {
+            let color = if r == 7 { 0xd07923 } else { 0xffe471 }
+            stroke(d, color, x-10*s, 77, x-20*s, 58, r)
+            if s == -1 {
+                for i in 0..4 {
+                    stroke(d, color, 13+8*i, 70, 10+10*i, 27+(i-2)*(i-2)*3, r)
+                }
+            } else {
+                stroke(d, color, 64, 67, 55, 31, r)
+                stroke(d, color, 77, 66, 85, 29, r)
+                stroke(d, color, 83, 67, 92, 39, r)
+            }
+            oval(d, color, x, 73, 14+r, 16+r)
+        }
+        layer(d, GOLD, [p(x-19*s,71), q(x-13*s,95), p(x+18*s,79), q(x,114)])
+        if s == -1 {
+            for i in [16,26,36] { stroke(d, 0xe9a536, i, 32, i+1, 51, 1) }
+        } else { stroke(d, 0xe9a536, 88, 37, 82, 53, 1) }
+    }
+    icon(d, "🫣")
+    sphere(d, 54, 52, 45, false)
+    for x in [39,73] { pupil(d, x, 44, 6, 9) }
+    box(d, INK, 36, 66, 40, 7, 3)
+    layer(d, 0xd27111, [p(1,52), p(6,22), q(8,16), p(15,15), p(47,2),
+                        q(59,-1), p(56,7), q(68,5), p(63,15), q(70,19), p(61,24),
+                        p(38,33), q(32,42), p(18,42)])
+    layer(d, 0xffe764, [p(1,47), p(9,23), q(11,18), p(22,16), p(48,5),
+                        q(55,3), p(51,9), p(30,19), p(58,10), q(65,10), p(57,15),
+                        p(34,25), p(59,17), q(68,17), p(58,22), p(34,32), q(27,40), p(16,39)])
+    layer(d, GOLD, [p(2,44), p(13,30), p(30,27), p(26,32), p(16,33)])
+    icon(d, "🫡")
+    // The cheek, mouth and reflection each flow into the puddle.
+    sphere(d, 50, 46, 43, false)
+    layer(d, 0xe88c12, [p(7,59), q(-5,72), p(16,77), q(31,80), p(15,84),
+                         q(5,92), p(30,94), p(73,98), q(109,93), p(89,86), q(69,82),
+                         p(94,75), q(102,68), p(88,57)])
+    layer(d, 0xffd338, [p(7,58), q(-4,69), p(18,74), q(34,78), p(18,84),
+                         q(8,90), p(32,90), p(76,95), q(107,91), p(87,86), q(66,80),
+                         p(94,72), q(102,66), p(88,56), q(51,59)])
+    pupil(d, 36, 32, 6, 9)
+    pupil(d, 62, 48, 6, 9)
+    layer(d, INK, [p(20,45), q(20,39), p(26,45), q(36,61), p(64,67), q(82,74),
+                   p(56,76), q(48,78), p(67,80), q(67,84), p(50,81), q(36,74), p(61,72),
+                   q(29,68), p(20,45)])
+    oval(d, 0xfff593, 77, 88, 9, 2)
+    icon(d, "🫠")
+    // A low half-circle leaves the top half for the burst.
+    layer(d, 0xf19216, [p(5,46), q(50,58), p(95,46), q(95,98), p(50,98), q(5,98)])
+    layer(d, 0xffcb2d, [p(6,45), q(50,58), p(94,45), q(90,94), p(50,94), q(10,94)])
+    for x in [31,69] {
+        oval(d, 0xfff9e4, x, 62, 13, 13)
+        pupil(d, x, 62, 6, 7)
+    }
+    oval(d, INK, 50, 82, 11, 9)
+    layer(d, 0xff8524, [p(14,47), p(8,31), p(33,39), p(37,21), p(59,42),
+                        p(76,23), p(75,39), p(95,30), p(88,49), q(50,56)])
+    layer(d, 0xffec61, [p(26,49), p(17,37), p(38,45), p(55,37), p(69,44), p(87,37), p(79,49)])
+    box(d, 0x91bbe9, 41, 23, 19, 31, 7)
+    box(d, 0xd6f7ff, 48, 23, 12, 27, 6)
+    for pos in [[28,21,13],[50,17,16],[71,21,13],[10,12,6],[91,22,7]] {
+        oval(d, 0x75add4, pos[0], pos[1]+2, pos[2], pos[2])
+        oval(d, 0xd6f7ff, pos[0]+2, pos[1], pos[2]-1, pos[2]-1)
+    }
+    oval(d, 0xd6f7ff, 51, 25, 21, 11)
+    for x in [11,78] { star(d, GOLD, x, 39, 7) }
+    icon(d, "🤯")
+}
+
+type Eyes = Open | Wide | Happy | Squeezed | Love | Wink | Tears | Joy | Stars
+          | Shades | Angry | Sad | Closed | Pleading | Moved | Dizzy | Flat | Tired
+          | Shock | Blushing | RollingEyes | Disbelief
+type Mouth = Laugh | Teeth | Smile | Straight | Frown | Surprise | Tongue
+           | Pout | Party | Grin | Wail | Kiss | Smirk | Grimace | Lick
+
+fn pupil(d: *Drawing, x: i64, y: i64, w: i64, h: i64) {
+    oval(d, INK, x, y, w, h)
+    oval(d, 0xfff9e9, x-2, y-h/3, 2, 2)
+}
+
+fn cheek(d: *Drawing, x: i64, y: i64) {
+    oval(d, 0xffae49, x, y, 11, 8)
+    oval(d, 0xff8860, x, y, 9, 6)
+}
+
+fn joy_drop(d: *Drawing, x: i64, s: i64) {
+    layer(d, 0x207bd6, [p(x-6*s,40), q(x-1*s,58), p(x-14*s,67),
+                        q(x-28*s,76), q(x-33*s,58), q(x-29*s,47)])
+    layer(d, 0x4aceff, [p(x-6*s,40), q(x-6*s,54), p(x-15*s,62),
+                        q(x-28*s,70), q(x-32*s,54), q(x-23*s,46)])
+    oval(d, 0xcdf8ff, x-21*s, 53, 3, 4)
+}
+
+fn eye(d: *Drawing, kind: Eyes, mouth: Mouth, x: i64, s: i64) {
+    if kind == Sad || kind == Pleading || kind == Moved || kind == Tears {
+        layer(d, INK, [p(x-13*s,22), q(x,20), p(x+7*s,14), q(x+13*s,11), p(x+11*s,19),
+                       q(x+4*s,29), p(x-13*s,27), q(x-18*s,26)])
+    }
+    if kind == Love {
+        heart(d, 0xcb1649, x, 37, 18)
+        heart(d, 0xfb355b, x, 36, 16)
+        oval(d, 0xffb9ad, x-8, 29, 4, 3)
+    } else if kind == Stars {
+        star(d, 0xd2382f, x, 38, 19)
+        star(d, 0xff6341, x, 36, 16)
+    } else if kind == Shades {
+        layer(d, 0x252035, [p(x-18,29), q(x-3,26), p(x+18,29), q(x+18,55), p(x,55), q(x-18,55)])
+        layer(d, 0x53547c, [p(x-13,32), p(x+9,32), p(x-5,51), q(x-14,50)])
+        layer(d, 0xb7efff, [p(x-7,32), p(x,32), p(x-11,45), p(x-13,40)])
+    } else if kind == Pleading || kind == Moved {
+        cheek(d, x-9*s, 62)
+        oval(d, 0xfff8e6, x, 46, 16, 16)
+        oval(d, 0x462339, x, 44, 15, 15)
+        oval(d, 0x260f22, x, 41, 12, 12)
+        oval(d, 0xfffdf3, x-5, 39, 6, 6)
+        oval(d, 0xfffdf3, x+6, 47, 3, 3)
+        if kind == Moved {
+            layer(d, 0x43bafa, [p(x-15,48), q(x,58), p(x+15,48), q(x+13,62), p(x,62), q(x-13,62)])
+            oval(d, 0xfffdf3, x+6, 55, 4, 2)
+        }
+    } else if kind == Closed || kind == Tired {
+        if kind == Tired {
+            layer(d, INK, [p(x-14*s,27), q(x,26), p(x+8*s,19), q(x+17*s,16), p(x+12*s,23),
+                           q(x,34), p(x-14*s,32)])
+        }
+        layer(d, INK, [p(x-11,40), q(x,49), p(x+11,40), q(x+18,38), p(x+14,46),
+                       q(x,61), p(x-14,46), q(x-18,38)])
+    } else if kind == Happy || kind == Joy || (kind == Wink && s == 1) {
+        if kind == Joy { joy_drop(d, x, s) }
+        else if mouth != Laugh && mouth != Teeth { cheek(d, x-9*s, 54) }
+        layer(d, INK, [p(x-14,41), q(x-10,27), p(x,27), q(x+10,27), p(x+14,41),
+                       q(x+14,48), p(x+8,44), q(x,30), p(x-8,44), q(x-14,48)])
+    } else if kind == Squeezed {
+        layer(d, INK, [p(x-8*s,24), p(x+12*s,35), q(x+16*s,38), p(x+12*s,41),
+                       p(x-8*s,52), q(x-16*s,51), p(x-12*s,45), p(x,38), p(x-12*s,31),
+                       q(x-16*s,25)])
+    } else if kind == Angry {
+        oval(d, INK, x, 43, 7, 9)
+        layer(d, INK, [p(x-14*s,24), p(x+14*s,36), q(x+20*s,44), p(x+11*s,44),
+                       p(x-16*s,32), q(x-21*s,25)])
+    } else if kind == Tears {
+        box(d, 0x2087e2, x-10, 39, 20, 49, 8)
+        box(d, 0x59ccff, x-9, 39, 15, 46, 6)
+        box(d, 0xd6faff, x-6, 47, 4, 29, 2)
+        layer(d, INK, [p(x-14,39), q(x,21), p(x+13,39), q(x+15,47), p(x+8,43),
+                       q(x,36), p(x-9,44), q(x-17,46)])
+    } else if kind == Dizzy {
+        for j in [-1, 1] {
+            layer(d, INK, [p(x-12,38-7*j), p(x-7,38-12*j), p(x+12,38+7*j), p(x+7,38+12*j)])
+        }
+    } else if kind == Flat {
+        box(d, INK, x-12, 36, 24, 8, 4)
+    } else if kind == Disbelief {
+        oval(d, INK, x+3, 41, 6, 8)
+        box(d, INK, x-13, 33, 26, 7, 3)
+        layer(d, INK, [p(x-11,24), q(x,15), p(x+11,24), p(x+12,19), q(x,9), p(x-12,19)])
+    } else if kind == Shock || kind == Blushing || kind == RollingEyes {
+        if kind == Blushing { cheek(d, x-9*s, 60) }
+        oval(d, 0xfffcf0, x, 39, 15, 17)
+        if kind == Blushing { pupil(d, x, 39, 7, 9) }
+        if kind == RollingEyes { oval(d, INK, x, 30, 7, 8) }
+    } else {
+        if mouth == Tongue { oval(d, 0xfffdfa, x, 38, 15, 16) }
+        if kind == Wide { pupil(d, x, 36, 8, 13) }
+        else { pupil(d, x, 39, 7, 10) }
+    }
+}
+
+fn laugh(d: *Drawing) {
+    layer(d, INK, [p(17,55), q(50,60), p(83,55), q(79,87), p(50,87), q(21,87)])
+    layer(d, 0xfffdee, [p(22,57), q(50,61), p(78,57), p(74,65), q(50,70), p(26,65)])
+    layer(d, 0xe84562, [p(32,82), q(50,65), p(68,82), q(50,92)])
+    layer(d, 0xff7880, [p(36,84), q(43,73), p(56,80), q(52,89)])
+}
+
+fn smile(d: *Drawing) {
+    layer(d, INK, [p(22,65), q(19,57), p(27,60), q(50,81), p(73,60),
+                   q(81,57), p(78,65), q(50,96)])
+}
+
+fn tongue(d: *Drawing) {
+    layer(d, INK, [p(20,55), q(50,64), p(80,55), q(75,81), p(50,81), q(25,81)])
+    layer(d, 0xff607b, [p(36,65), q(50,59), p(64,65), p(64,78),
+                        q(64,92), p(50,92), q(36,92), p(36,78)])
+    box(d, 0xcf3054, 48, 63, 4, 13, 2)
+}
+
+fn expression(d: *Drawing, eyes: Eyes, mouth: Mouth) {
+    head(d, eyes == Angry)
+    if eyes == Shades { box(d, 0x252035, 6, 27, 88, 8, 4) }
+    if eyes == Shock {
+        layer(d, 0x497de3, [p(4,39), q(13,2), p(50,2), q(87,2), p(96,39), q(50,29)])
+        layer(d, 0x51b9ff, [p(3,44), p(6,31), q(50,12), p(94,31), p(97,44), q(50,34)])
+    }
+    eye(d, eyes, mouth, 30, 1)
+    eye(d, eyes, mouth, 70, -1)
+    match mouth {
+        Laugh => laugh(d)
+        Teeth => {
+            layer(d, INK, [p(15,54), q(50,60), p(85,54), q(82,86), p(50,86), q(18,86)])
+            layer(d, 0xfffdf9, [p(21,59), q(50,64), p(79,59), q(73,81), p(50,81), q(27,81)])
+            layer(d, 0xd59672, [p(22,66), q(50,72), p(78,66), p(77,69), q(50,75), p(23,69)])
+        }
+        Smile => smile(d)
+        Straight => box(d, INK, 31, 63, 38, 8, 4)
+        Frown => layer(d, INK, [p(27,71), q(50,43), p(73,71), q(75,79), p(68,76),
+                                q(50,59), p(32,76), q(25,79)])
+        Grin => layer(d, INK, [p(39,68), q(50,79), p(61,68), q(67,66), p(65,73),
+                               q(50,90), p(35,73), q(33,66)])
+        Surprise => {
+            if eyes == Closed { oval(d, INK, 50, 68, 9, 11) }
+            else { oval(d, INK, 50, 69, 12, 15) }
+        }
+        Wail => {
+            oval(d, INK, 50, 70, 14, 20)
+            oval(d, 0xf76376, 50, 81, 9, 5)
+        }
+        Pout => layer(d, INK, [p(36,74), q(50,56), p(64,74), q(66,81), p(59,78),
+                               q(50,69), p(41,78), q(34,81)])
+        Tongue => tongue(d)
+        Party => party(d)
+        Kiss => layer(d, INK, [p(40,54), q(63,52), p(58,65), p(55,68), q(67,86), p(40,83),
+                               q(33,78), p(42,77), q(58,75), p(44,70), q(40,68), p(44,65),
+                               q(58,61), p(40,60), q(34,57)])
+        Smirk => layer(d, INK, [p(29,72), q(57,72), p(68,56), q(76,52), p(74,60),
+                                q(68,80), p(29,78), q(23,75)])
+        Grimace => {
+            box(d, INK, 19, 56, 62, 27, 13)
+            box(d, 0xfff8ea, 24, 60, 52, 19, 9)
+            box(d, 0xad7561, 23, 68, 54, 3, 1)
+            for x in [36,49,62] { box(d, 0xad7561, x, 59, 3, 20, 1) }
+        }
+        Lick => {
+            layer(d, 0xec4367, [p(55,73), p(69,64), q(90,72), q(73,93), p(60,82)])
+            smile(d)
+        }
+    }
+}
+
+fn face(d: *Drawing, text: str, eyes: Eyes, mouth: Mouth) {
+    expression(d, eyes, mouth)
+    icon(d, text)
+}
+
+fn expressions(d: *Drawing) {
+    face(d, "😀", Open, Laugh)
+    face(d, "😃", Wide, Laugh)
+    face(d, "😁", Happy, Teeth)
+    face(d, "😂", Joy, Laugh)
+    face(d, "😄", Happy, Laugh)
+    face(d, "😆", Squeezed, Laugh)
+    face(d, "😊", Happy, Smile)
+    face(d, "😍", Love, Laugh)
+    face(d, "😉", Wink, Smile)
+    face(d, "🙂", Open, Smile)
+    face(d, "😐", Open, Straight)
+    face(d, "😮", Open, Surprise)
+    face(d, "🙁", Open, Frown)
+    face(d, "😭", Tears, Wail)
+    thinking(d)
+    icon(d, "🤔")
+    expression(d, Happy, Laugh)
+    drop(d, 87, 29)
+    icon(d, "😅")
+    expression(d, Happy, Smile)
+    halo(d)
+    icon(d, "😇")
+    face(d, "😎", Shades, Smile)
+    face(d, "😜", Wink, Tongue)
+    face(d, "😡", Angry, Frown)
+    expression(d, Sad, Frown)
+    drop(d, 78, 68)
+    icon(d, "😢")
+    expression(d, Closed, Surprise)
+    zed(d, 55, 17, 14)
+    zed(d, 76, 1, 22)
+    icon(d, "😴")
+    face(d, "🥳", Happy, Party)
+    face(d, "🥺", Pleading, Pout)
+    face(d, "🥹", Moved, Grin)
+    expression(d, Open, Smile)
+    drop(d, 20, 64)
+    icon(d, "🥲")
+    expression(d, Happy, Smile)
+    heart(d, 0xe92656, 78, 18, 18)
+    heart(d, 0xfe4161, 17, 67, 16)
+    heart(d, 0xdc2151, 74, 84, 14)
+    icon(d, "🥰")
+    expression(d, Wink, Kiss)
+    heart(d, 0xda194a, 77, 70, 19)
+    heart(d, 0xff4061, 77, 69, 16)
+    icon(d, "😘")
+    head(d, false)
+    d.pose = Inverted
+    for x in [30,70] { pupil(d, x, 39, 7, 10) }
+    smile(d)
+    icon(d, "🙃")
+    head(d, false)
+    d.pose = Rolling
+    eye(d, Squeezed, Laugh, 30, 1)
+    eye(d, Squeezed, Laugh, 70, -1)
+    joy_drop(d, 26, 1)
+    joy_drop(d, 74, -1)
+    laugh(d)
+    icon(d, "🤣")
+    head(d, false)
+    d.pose = Rolling
+    oval(d, 0xfff9f0, 30, 37, 12, 12)
+    oval(d, 0xfff9f0, 69, 35, 17, 18)
+    pupil(d, 29, 39, 6, 7)
+    pupil(d, 72, 31, 8, 9)
+    tongue(d)
+    icon(d, "🤪")
+    face(d, "🤩", Stars, Laugh)
+    face(d, "😑", Flat, Straight)
+    face(d, "😏", Disbelief, Smirk)
+    face(d, "😒", Disbelief, Pout)
+    face(d, "🙄", RollingEyes, Straight)
+    face(d, "😳", Blushing, Straight)
+    face(d, "😵", Dizzy, Surprise)
+    face(d, "😟", Sad, Frown)
+    face(d, "😬", Open, Grimace)
+    face(d, "😔", Tired, Straight)
+    face(d, "😞", Closed, Frown)
+    face(d, "😋", Happy, Lick)
+    expression(d, Tired, Frown)
+    drop(d, 15, 59)
+    icon(d, "😥")
+    expression(d, Shock, Wail)
+    for s in [-1,1] {
+        layer(d, 0xf49027, [p(50+18*s,91), q(50+19*s,68), p(50+37*s,55),
+                            q(50+49*s,49), p(50+48*s,68), p(50+33*s,97)])
+        layer(d, 0xffdc68, [p(50+21*s,92), q(50+24*s,69), p(50+40*s,56),
+                            q(50+48*s,53), p(50+45*s,66), p(50+34*s,96)])
+    }
+    icon(d, "😱")
+    reactions(d)
+}

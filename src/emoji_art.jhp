@@ -39,8 +39,61 @@ fn box(d: *Drawing, color: i64, x: i64, y: i64, w: i64, h: i64, r: i64) {
                      p(x,y+r), q(x,y)])
 }
 
-const INK = 0x4e2926
+// A short round-ended stroke. The two radius vectors are perpendicular.
+fn stroke(d: *Drawing, color: i64, x: i64, y: i64, u: i64, v: i64, r: i64) {
+    let dx = u-x
+    let dy = v-y
+    if dx == 0 && dy == 0 { oval(d, color, x, y, r, r); return }
+    var len = 1
+    while len*len < dx*dx + dy*dy { len += 1 }
+    if len <= 0 { fatal("invalid stroke length") }
+    let a = (dx*r + (if dx < 0 { -len } else { len })/2) / len
+    let b = (dy*r + (if dy < 0 { -len } else { len })/2) / len
+    layer(d, color, [p(x-b,y+a), p(u-b,v+a), q(u+a-b,v+b+a), p(u+a,v+b),
+                     q(u+a+b,v+b-a), p(u+b,v-a), p(x+b,y-a), q(x-a+b,y-b-a),
+                     p(x-a,y-b), q(x-a-b,y-b+a)])
+}
+
+const INK = 0x42232b
 const GOLD = 0xffcc34
+
+fn warning_outline() = [
+    p(41,10), q(50,-4), p(59,10), p(97,79), q(104,94), p(87,94),
+    p(13,94), q(-4,94), p(3,79)
+]
+
+// Most text variants can use the silhouette. Where the symbol depends
+// on a color boundary, let the paper show through that boundary in VS15.
+fn monochrome(d: *Drawing, cp: i64) -> i64 {
+    let nib = d.f.p
+    if cp == 0x26a0 {
+        vec.append(nib.points, warning_outline())
+        close(nib)
+        pen.corner(nib, 442, 232, 558, 564, 54)
+        pen.cut(nib)
+        pen.oval(nib, 425, 40, 575, 190)
+        pen.cut(nib)
+    } else if cp == 0x2705 {
+        pen.corner(nib, 44, -90, 956, 790, 170)
+        close(nib)
+        vec.append(nib.points, [p(15,49), p(26,38), p(43,55), p(74,22), p(85,33), p(43,78)])
+        pen.cut(nib)
+    } else if cp == 0x1f4bb {
+        pen.corner(nib, 96, 10, 904, 714, 48)
+        close(nib)
+        pen.corner(nib, 180, 88, 820, 640, 16)
+        pen.cut(nib)
+        pen.box(nib, 26, -114, 974, -36)
+    } else if cp == 0x1f610 {
+        ring(nib, 20, -130, 980, 830, 76, 76)
+        for x in [310,690] {
+            pen.oval(nib, x-64, 375, x+64, 546)
+            close(nib)
+        }
+        pen.box(nib, 284, 139, 716, 219)
+    } else { return compound(d.f, -1, vec.view(d.parts)) }
+    store(d.f, -1, 1000)
+}
 
 fn heart(d: *Drawing, color: i64, x: i64, y: i64, r: i64) {
     layer(d, color, [p(x,y-r/2), q(x+r/3,y-r), q(x+r,y-r*4/5), p(x+r,y-r/4),
@@ -54,145 +107,6 @@ fn flame(d: *Drawing) {
     layer(d, 0xffae22, [p(51,23), q(75,43), p(65,63), q(78,59), p(79,46),
                         q(92,90), q(43,103), q(9,79), p(24,60), q(41,65), q(54,41)])
     layer(d, 0xffed75, [p(50,94), q(22,90), q(56,64), p(52,54), q(82,86)])
-}
-
-type Eyes = Open | Wide | Happy | Squeezed | Love | Wink | Tears | Joy
-          | Shades | Angry | Sad | Closed | Pleading
-type Mouth = Laugh | Teeth | Smile | Straight | Frown | Surprise | Tongue | Pout | Party
-
-fn head(d: *Drawing, angry: bool) {
-    oval(d, if angry { 0xc72b35 } else { 0xe98826 }, 50, 51, 48, 47)
-    oval(d, if angry { 0xff6342 } else { GOLD }, 50, 48, 47, 46)
-    layer(d, if angry { 0xff9c5e } else { 0xffe26b },
-          [p(13,30), q(24,6), q(63,4), p(72,14), q(39,11), p(23,34), q(11,44)])
-}
-
-fn thinking(d: *Drawing) {
-    head(d, false)
-    layer(d, INK, [p(14,23), q(24,9), p(42,17), p(40,23), q(26,18), p(17,27)])
-    layer(d, INK, [p(58,21), q(69,27), p(83,26), p(83,32), q(66,35), p(55,26)])
-    oval(d, INK, 27, 35, 6, 9)
-    oval(d, INK, 65, 42, 6, 9)
-    oval(d, 0xfff6db, 25, 31, 2, 2)
-    oval(d, 0xfff6db, 63, 38, 2, 2)
-    layer(d, INK, [p(23,55), q(39,52), p(56,59), p(53,64), q(38,58), p(24,61)])
-    // The raised thumb, outstretched index finger and folded knuckles.
-    layer(d, 0xc87329, [p(35,98), q(16,92), p(15,72), q(18,60), q(32,65), p(32,74),
-                        p(74,55), q(87,51), q(91,65), p(78,70), p(62,77),
-                        q(70,86), p(57,96), q(50,101)])
-    layer(d, 0xffe48a, [p(34,95), q(19,89), p(18,72), q(21,64), q(29,69), p(30,79),
-                        p(75,58), q(86,54), p(84,63), p(55,77), p(50,96)])
-    for i in 0..2 {
-        box(d, 0xc87329, 43-i*3, 76+i*10, 22, 12, 6)
-        box(d, 0xffe48a, 45-i*3, 78+i*10, 17, 7, 3)
-    }
-}
-
-fn drop(d: *Drawing, x: i64, y: i64) {
-    layer(d, 0x268bc9, [p(x,y-23), q(x+21,y+9), p(x,y+12), q(x-21,y+9)])
-    layer(d, 0x52befa, [p(x,y-23), q(x+19,y+7), p(x,y+9), q(x-19,y+7)])
-    oval(d, 0xd7f8ff, x-4, y+1, 2, 4)
-}
-
-fn halo(d: *Drawing) {
-    // Trace the inside in reverse so the paper shows through on either side.
-    layer(d, 0x2baae6, [p(50,1), q(95,1), p(95,13), q(95,25), p(50,25),
-                        q(5,25), p(5,13), q(5,1), p(50,1), p(50,8), q(16,8), p(16,13),
-                        q(16,18), p(50,18), q(84,18), p(84,13), q(84,8), p(50,8)])
-    layer(d, 0xc3faff, [p(9,11), q(22,-1), p(76,5), q(28,4), p(9,14)])
-}
-
-fn zed(d: *Drawing, x: i64, y: i64, size: i64) {
-    let t = size / 4
-    layer(d, 0x3a71d8, [p(x,y), p(x+size,y), p(x+size,y+t), p(x+2*t,y+size-t),
-                        p(x+size,y+size-t), p(x+size,y+size), p(x,y+size),
-                        p(x,y+size-t), p(x+size-2*t,y+t), p(x,y+t)])
-}
-
-fn party(d: *Drawing) {
-    layer(d, 0x8153be, [p(8,4), p(49,14), q(31,18), p(13,40)])
-    layer(d, 0xff6492, [p(10,12), p(17,6), p(30,9), p(11,24)])
-    layer(d, 0x4acecc, [p(12,30), p(37,11), p(49,14), q(31,18), p(13,40)])
-    oval(d, 0xff6492, 8, 6, 6, 6)
-    layer(d, 0xff6492, [p(68,1), p(76,4), p(72,14), p(65,11)])
-    layer(d, 0x3086d6, [p(86,14), p(97,10), p(98,19), p(88,22)])
-    layer(d, 0x15a590, [p(97,28), p(99,38), p(93,40), p(90,30)])
-    oval(d, INK, 49, 66, 8, 10)
-    layer(d, 0x3386cc, [p(48,62), p(94,65), p(90,84), p(47,70)])
-    layer(d, 0x75ebe4, [p(62,63), p(71,64), p(68,77), p(59,74)])
-    box(d, 0xe7366b, 85, 62, 12, 24, 6)
-}
-
-fn face(d: *Drawing, eyes: Eyes, mouth: Mouth) {
-    head(d, eyes == Angry)
-    if eyes == Shades { box(d, 0x252135, 6, 27, 88, 7, 3) }
-    for x in [30, 70] {
-        let left = x == 30
-        let s = if left { 1 } else { -1 }
-        if eyes == Sad || eyes == Pleading {
-            layer(d, INK, [p(x-13*s,22), q(x,21), p(x+8*s,13), p(x+11*s,18),
-                           q(x+4*s,28), p(x-13*s,27)])
-        }
-        if eyes == Love {
-            heart(d, 0xe72d52, x, 39, 17)
-        } else if eyes == Shades {
-            layer(d, 0x252135, [p(x-18,28), p(x+18,28), q(x+18,55), p(x,55), q(x-18,55)])
-            layer(d, 0x64859e, [p(x-11,32), p(x-1,32), p(x-11,45)])
-        } else if eyes == Pleading {
-            oval(d, 0xff9260, x-9*s, 62, 10, 5)
-            oval(d, 0x3e2631, x, 45, 15, 15)
-            oval(d, 0xfff9f1, x-5, 40, 6, 6)
-            oval(d, 0xfff9f1, x+6, 50, 3, 3)
-        } else if eyes == Closed {
-            layer(d, INK, [p(x-12,39), q(x,51), p(x+12,39), p(x+15,43),
-                           q(x,61), p(x-15,43)])
-        } else if eyes == Happy || eyes == Joy || (eyes == Wink && left) {
-            if eyes == Joy {
-                layer(d, 0x52befa, [p(x-8*s,42), q(x-31*s,50), q(x-27*s,72), q(x-6*s,67)])
-                oval(d, 0xc9f6ff, x-22*s, 57, 2, 3)
-            } else { oval(d, 0xff9260, if left { 21 } else { 79 }, 51, 10, 6) }
-            layer(d, INK, [p(x-11,43), q(x,18), p(x+11,43), p(x+7,46), q(x,35), p(x-7,46)])
-        } else if eyes == Squeezed {
-            layer(d, INK, [p(x-7*s,26), p(x+12*s,39), p(x-7*s,52), p(x-11*s,46),
-                           p(x,39), p(x-11*s,32)])
-        } else if eyes == Angry {
-            oval(d, INK, x, 43, 7, 9)
-            layer(d, INK, [p(x-15*s,24), p(x+16*s,37), p(x+13*s,44), p(x-17*s,31)])
-        } else {
-            if eyes == Tears { box(d, 0x52befa, x-6, 41, 12, 42, 6) }
-            if mouth == Tongue { oval(d, 0xfffdfa, x, 38, 15, 16) }
-            if eyes == Wide { oval(d, INK, x, 36, 8, 14) }
-            else { oval(d, INK, x, 38, 6, 10) }
-            oval(d, 0xfff6db, x-1, 34, 2, 2)
-        }
-    }
-    match mouth {
-        Laugh => {
-            layer(d, INK, [p(19,56), q(50,62), p(81,56), q(77,86), p(50,86), q(23,86)])
-            layer(d, 0xfffdee, [p(23,57), q(50,61), p(77,57), p(74,65), q(50,70), p(26,65)])
-            layer(d, 0xff6870, [p(33,81), q(48,68), p(67,81), q(50,91)])
-        }
-        Teeth => {
-            layer(d, INK, [p(17,54), q(50,60), p(83,54), q(81,86), p(50,86), q(19,86)])
-            layer(d, 0xfffdee, [p(22,58), q(50,63), p(78,58), q(73,82), p(50,82), q(27,82)])
-            layer(d, 0xcea785, [p(22,67), q(50,72), p(78,67), p(77,69), q(50,75), p(23,69)])
-        }
-        Smile => layer(d, INK, [p(24,61), q(50,85), p(76,61), p(80,65), q(50,99), p(20,65)])
-        Straight => box(d, INK, 30, 64, 40, 7, 3)
-        Frown => layer(d, INK, [p(29,73), q(50,47), p(71,73), p(67,76), q(50,62), p(33,76)])
-        Surprise => {
-            if eyes == Closed { oval(d, INK, 50, 68, 9, 11) }
-            else { oval(d, INK, 50, 69, 12, 15) }
-        }
-        Pout => layer(d, INK, [p(38,75), q(50,58), p(62,75), p(59,78), q(50,71), p(41,78)])
-        Tongue => {
-            layer(d, INK, [p(20,55), q(50,64), p(80,55), q(75,81), p(50,81), q(25,81)])
-            layer(d, 0xff6870, [p(36,65), q(50,59), p(64,65), p(64,78),
-                                q(64,92), p(50,92), q(36,92), p(36,78)])
-            box(d, 0xe13f5d, 48, 63, 4, 13, 2)
-        }
-        Party => party(d)
-    }
 }
 
 fn flag(d: *Drawing) {
@@ -224,6 +138,8 @@ fn flag(d: *Drawing) {
 fn laptop(d: *Drawing, y: i64) {
     box(d, 0x284963, 10, y, 80, 91-y, 6)
     box(d, 0x85b9d0, 12, y+2, 76, 88-y, 4)
+    layer(d, 0x9ed4e5, [p(13,86), p(13,y+6), q(13,y+3), p(18,y+3), p(84,y+3)])
+    layer(d, 0x5a94b6, [p(41,88), p(88,y+8), p(88,88)])
     box(d, 0xd7edf2, 4, 88, 92, 8, 4)
     box(d, 0x598ca9, 39, 88, 22, 4, 2)
     // A white leaf, like the dot over the i in Gori.
@@ -234,15 +150,18 @@ fn laptop(d: *Drawing, y: i64) {
 fn sprout(d: *Drawing) {
     layer(d, 0x238853, [p(46,88), q(47,61), p(34,50), p(42,46), p(49,56),
                         q(52,39), p(64,28), p(70,34), q(53,49), p(55,88)])
-    layer(d, 0x62be4c, [p(55,45), q(40,11), p(96,6), q(92,56)])
-    layer(d, 0xb0dc4a, [p(44,56), q(7,62), p(3,21), q(49,24)])
+    layer(d, 0x36a155, [p(55,45), q(40,11), p(96,6), q(92,56)])
+    layer(d, 0x79d24b, [p(55,45), q(40,11), p(96,6), q(68,25)])
+    layer(d, 0x6db73a, [p(44,56), q(7,62), p(3,21), q(49,24)])
+    layer(d, 0xb0dc4a, [p(44,56), q(25,30), p(3,21), q(49,24)])
     layer(d, 0x99603b, [p(13,93), q(47,63), p(87,93)])
+    layer(d, 0xc78345, [p(13,93), q(36,74), p(60,80), q(43,80), p(36,93)])
 }
 
 fn rabbit(d: *Drawing) {
     // Back foot, round haunch, cotton tail and a tucked front paw.
     let fur = 0xfffdfa
-    let shadow = 0xb8ccde
+    let shadow = 0x89a6c1
     oval(d, shadow, 89, 65, 10, 11)
     oval(d, fur, 90, 63, 9, 9)
     oval(d, shadow, 56, 66, 34, 27)
@@ -255,24 +174,26 @@ fn rabbit(d: *Drawing) {
     oval(d, fur, 56, 85, 18, 7)
     layer(d, shadow, [p(25,39), q(11,2), q(33,-3), p(37,36)])
     layer(d, 0xff9aaf, [p(27,36), q(19,5), q(30,5), p(33,34)])
-    layer(d, fur, [p(27,37), q(44,-5), q(71,2), p(41,42)])
+    layer(d, shadow, [p(24,37), q(44,-8), q(77,1), p(41,45)])
+    layer(d, fur, [p(27,37), q(44,-4), q(71,2), p(41,42)])
     layer(d, 0xff9aaf, [p(32,34), q(47,7), q(59,6), p(37,38)])
     layer(d, shadow, [p(3,55), q(14,26), q(51,27), q(57,64), q(17,81)])
     layer(d, fur, [p(3,55), q(14,25), q(50,25), q(52,60), q(18,78)])
-    oval(d, INK, 23, 46, 5, 6)
+    pupil(d, 23, 46, 6, 7)
     oval(d, 0xffbfbe, 33, 56, 8, 5)
     oval(d, 0xe96f89, 6, 55, 5, 4)
 }
 
 fn rabbit_face(d: *Drawing) {
     for x in [30, 70] {
-        oval(d, 0xebf3fa, x, 33, 13, 32)
+        oval(d, 0x9eb8cf, x, 33, 13, 32)
+        oval(d, 0xebf3fa, x, 33, 11, 30)
         oval(d, 0xff99ac, x, 34, 7, 25)
     }
-    oval(d, 0xc2d6e7, 50, 66, 43, 32)
-    oval(d, 0xfffdfa, 50, 63, 42, 31)
+    oval(d, 0x92aec7, 50, 65, 43, 33)
+    oval(d, 0xfffdfa, 50, 64, 41, 30)
     for x in [30, 70] {
-        oval(d, INK, x, 61, 5, 7)
+        pupil(d, x, 61, 6, 8)
         oval(d, 0xffbfbe, x, 74, 9, 5)
         let s = if x == 30 { 1 } else { -1 }
         layer(d, INK, [p(50,70), q(x+16*s,80), p(x+10*s,76), q(x+16*s,85), p(50,76)])
@@ -288,7 +209,8 @@ fn coffee(d: *Drawing) {
     oval(d, 0x8daabf, 45, 85, 44, 11)
     layer(d, 0xc5dae5, [p(74,44), q(101,41), q(101,71), p(71,75),
                         p(74,67), q(93,64), q(92,50), p(74,52)])
-    layer(d, 0xf5f7ff, [p(8,44), p(82,44), q(79,89), p(45,89), q(11,89)])
+    layer(d, 0xa7c1d8, [p(8,44), p(82,44), q(79,89), p(45,89), q(11,89)])
+    layer(d, 0xf5f7ff, [p(9,44), p(71,44), q(69,85), p(39,85), q(12,84)])
     oval(d, 0xc5dae5, 45, 44, 37, 10)
     oval(d, 0x65352b, 45, 45, 31, 7)
     oval(d, 0xa86640, 45, 46, 25, 4)
@@ -309,129 +231,143 @@ fn ticket(d: *Drawing) {
     for y in [26, 42, 58, 74] { oval(d, 0xffdcc1, 74, y, 3, 4) }
 }
 
-struct Skin { light: i64, shadow: i64 }
-
-fn thumb(d: *Drawing, skin: Skin) {
-    layer(d, skin.shadow, [p(13,45), q(27,44), q(44,26), p(46,9), q(47,-1), q(68,7),
-                           p(66,25), p(62,36), p(86,36), q(102,36), p(96,54),
-                           p(85,86), q(82,96), q(49,98), p(13,87)])
-    layer(d, skin.light, [p(13,45), q(31,44), q(44,26), p(46,9), q(48,-1), q(64,8),
-                          p(62,22), p(57,37), p(79,38), p(71,90), q(49,94), p(13,84)])
-    for i in 0..4 {
-        let y = 37 + i * 14
-        box(d, skin.shadow, 56, y, 41-i*4, 16, 8)
-        box(d, skin.light, 60, y, 36-i*4, 12, 6)
-    }
-    box(d, 0x226ba8, 3, 43, 23, 50, 5)
-    box(d, 0x64bddd, 3, 43, 19, 48, 4)
-    oval(d, 0xffffff, 12, 82, 3, 3)
+fn star(d: *Drawing, rgb: i64, x: i64, y: i64, r: i64) {
+    let u = r/3
+    let v = r*3/5
+    layer(d, rgb, [p(x-u,y-u), p(x-u/4,y-r), q(x,y-r-u/3), p(x+u/4,y-r),
+                   p(x+u,y-u), p(x+r,y-u*3/4), q(x+r+u/4,y-u/2), p(x+r,y-u/5),
+                   p(x+v,y+u/2), p(x+v+u/6,y+r*4/5), q(x+v,y+r), p(x+v-u/3,y+r*5/6),
+                   p(x,y+v), p(x-v+u/3,y+r*5/6), q(x-v,y+r), p(x-v-u/6,y+r*4/5),
+                   p(x-v,y+u/2), p(x-r,y-u/5), q(x-r-u/4,y-u/2), p(x-r,y-u*3/4)])
 }
 
-fn person(d: *Drawing, base: i64, job: str, skin: Skin) {
-    let medic = job == "‍⚕"
-    let hair = if skin.light == GOLD { 0x63363a } else { 0x382430 }
-    box(d, hair, 16, 3, 68, if base == 0x1f469 { 79 } else { 45 }, 32)
-    box(d, if medic { 0xfffdfa } else { 0x169681 }, 10, 69, 80, 28, 14)
-    box(d, skin.shadow, 39, 56, 22, 24, 10)
-    oval(d, skin.light, 50, 41, 29, 31)
-    if base == 0x1f468 {
-        layer(d, hair, [p(19,34), q(8,11), q(40,4), p(76,2), q(87,27), p(72,33),
-                        p(67,26), q(58,37), p(29,29)])
-    } else {
-        layer(d, hair, [p(18,39), q(15,5), p(50,3), q(81,4), p(83,37),
-                        q(64,35), p(58,21), q(48,37), p(18,39)])
-    }
-    for x in [37, 63] { oval(d, 0x302132, x, 43, 4, 5) }
-    if job == "‍💻" { laptop(d, 55) }
-    else {
-        layer(d, INK, [p(40,55), q(50,61), p(60,55), q(50,70)])
-        if medic {
-            box(d, 0x0b927e, 57, 59, 41, 39, 11)
-            box(d, 0xffffff, 64, 74, 27, 9, 1)
-            box(d, 0xffffff, 73, 65, 9, 27, 1)
+// The two lobes and angled shine are shared by each heart color.
+fn gem(d: *Drawing, text: str, edge: i64, fill: i64, light: i64) {
+    heart(d, edge, 50, 50, 46)
+    heart(d, fill, 49, 48, 43)
+    layer(d, light, [p(13,36), q(14,16), p(33,17), q(42,21), p(29,25), q(24,25), p(20,36), q(16,41)])
+    oval(d, light, 70, 22, 6, 4)
+    icon(d, text)
+}
+
+fn objects(d: *Drawing) {
+    gem(d, "❤", 0xbd1946, 0xff385a, 0xffa7b5)
+    gem(d, "🧡", 0xdd531b, 0xff8b28, 0xffce7d)
+    gem(d, "💛", 0xe9950c, 0xffce24, 0xffef87)
+    gem(d, "💚", 0x148044, 0x50bf54, 0xb2eb87)
+    gem(d, "💙", 0x1750ad, 0x2587ef, 0x83ccff)
+    gem(d, "🩵", 0x369fc5, 0x67daff, 0xbaf9ff)
+    gem(d, "💜", 0x702da7, 0xab55e0, 0xe9a4ff)
+    gem(d, "🩷", 0xe4538d, 0xff86b7, 0xffcbe2)
+    gem(d, "🖤", 0x565b6c, 0x282837, 0x808192)
+    gem(d, "🤍", 0xa7b6cb, 0xe5ebf2, 0xffffff)
+    gem(d, "🤎", 0x74392d, 0xaa6041, 0xe9ad7b)
+    layer(d, 0xf03746, [p(48,22), p(36,46), p(47,59), p(40,74), p(45,93),
+                        q(6,61), p(4,38), q(1,15), p(20,11), q(37,7)])
+    layer(d, 0xcf173c, [p(57,23), p(44,44), p(57,57), p(49,75), p(55,96),
+                        q(96,60), p(96,36), q(96,12), p(77,11), q(65,9)])
+    layer(d, 0xfd454a, [p(57,23), p(44,44), p(57,57), p(49,75), p(54,87),
+                        q(93,53), p(91,33), q(89,9), p(73,12), q(64,12)])
+    layer(d, 0xff9c89, [p(12,37), q(12,18), p(27,17), q(37,20), p(25,26), q(20,28), p(18,37)])
+    icon(d, "💔")
+    heart(d, 0xd31d53, 39, 60, 36)
+    heart(d, 0xff5e8c, 38, 58, 33)
+    heart(d, 0xd31d53, 77, 24, 21)
+    heart(d, 0xff7696, 76, 23, 19)
+    icon(d, "💕")
+    heart(d, 0xcc1953, 50, 50, 46)
+    heart(d, 0xff5384, 49, 48, 43)
+    sparkle(d, 73, 27, 26)
+    sparkle(d, 22, 56, 24)
+    sparkle(d, 59, 64, 12)
+    icon(d, "💖")
+    flame(d)
+    icon(d, "🔥")
+    flame(d)
+    heart(d, 0xc41546, 50, 66, 31)
+    heart(d, 0xff3956, 50, 65, 27)
+    icon(d, "❤‍🔥")
+    flag(d)
+    icon(d, "🇰🇷")
+    laptop(d, 17)
+    icon(d, "💻")
+    for text in ["🍎","🍊","🍐"] { fruit(d, text); icon(d, text) }
+    oval(d, 0x29395b, 50, 50, 46, 46)
+    oval(d, 0x445680, 47, 46, 42, 42)
+    oval(d, 0x364469, 30, 43, 12, 12)
+    oval(d, 0x394a73, 53, 70, 9, 9)
+    oval(d, 0x364469, 50, 25, 6, 6)
+    layer(d, 0xffbe39, [p(50,4), q(96,4), p(96,50), q(96,96), p(50,96),
+                         q(73,84), p(73,50), q(73,16)])
+    layer(d, 0xffe682, [p(50,4), q(89,5), p(93,43), q(94,65), p(74,84),
+                         q(84,70), q(81,22)])
+    icon(d, "🌒")
+    box(d, 0x147d8c, 46, 4, 8, 92, 4)
+    layer(d, 0x21b99c, [p(36,18), q(74,10), q(90,40), p(65,50), p(39,62),
+                       q(25,69), p(62,80), p(59,88), q(3,72), p(32,54),
+                       p(63,40), q(80,33), p(63,26), q(56,23), p(37,28)])
+    oval(d, 0x21b99c, 32, 24, 13, 9)
+    oval(d, 0x123355, 28, 22, 2, 2)
+    icon(d, "⚕")
+    sprout(d)
+    icon(d, "🌱")
+    rabbit(d)
+    icon(d, "🐇")
+    rabbit_face(d)
+    icon(d, "🐰")
+    pet(d, true)
+    icon(d, "🐱")
+    pet(d, false)
+    icon(d, "🐶")
+    coffee(d)
+    icon(d, "☕")
+    ticket(d)
+    icon(d, "🎟")
+    sparkle(d, 62, 53, 45)
+    sparkle(d, 21, 23, 21)
+    sparkle(d, 17, 72, 15)
+    icon(d, "✨")
+}
+
+// A shared pair of glinting eyes leaves room below for the muzzle.
+fn pet(d: *Drawing, cat: bool) {
+    let fur = if cat { 0xffc443 } else { 0xffe4ba }
+    let rim = if cat { 0xe98627 } else { 0xbe794f }
+    for s in [-1,1] {
+        if cat {
+            layer(d, rim, [p(50+42*s,52), q(50+49*s,16), p(50+40*s,7),
+                           q(50+31*s,4), p(50+12*s,27)])
+            layer(d, 0xff956f, [p(50+37*s,36), p(50+38*s,14), p(50+19*s,30)])
+        } else {
+            layer(d, 0x743d38, [p(50+16*s,22), q(50+28*s,3), q(50+51*s,17), p(50+48*s,46),
+                                q(50+43*s,67), p(50+31*s,46)])
+            layer(d, 0xa76140, [p(50+17*s,22), q(50+29*s,5), q(50+47*s,17), p(50+44*s,43),
+                                p(50+39*s,48)])
         }
     }
-}
-
-fn gesture(d: *Drawing, text: str) -> bool {
-    let base = decode_slice(text)
-    if !base.valid || base.width < 1 || base.width > text.len { return false }
-    var rest = text[base.width..]
-    let tone = decode_slice(rest)
-    var skin = Skin { light: GOLD, shadow: 0xe98926 }
-    if tone.valid && tone.code >= 0x1f3fb && tone.code <= 0x1f3ff && tone.width == 4 && rest.len >= 4 {
-        let shades = [Skin { light: 0xffe0c3, shadow: 0xd29576 }, Skin { light: 0xf0be8a, shadow: 0xc67958 },
-                      Skin { light: 0xd68e5d, shadow: 0x9f543a }, Skin { light: 0xa9613e, shadow: 0x713820 },
-                      Skin { light: 0x714430, shadow: 0x412227 }]
-        skin = shades[tone.code - 0x1f3fb]
-        rest = rest[4..]
+    let r = if cat { 42 } else { 38 }
+    oval(d, rim, 50, 55, r, 37)
+    oval(d, fur, 50, 52, r-1, 36)
+    if cat {
+        layer(d, 0xef8835, [p(44,17), p(56,17), q(50,50)])
+        for s in [-1,1] {
+            layer(d, 0xef8835, [p(50+23*s,22), p(50+15*s,18), q(50+9*s,48)])
+            for i in [-1,1] {
+                layer(d, INK, [p(50+28*s,62+4*i), p(50+48*s,62+9*i), p(50+48*s,66+9*i), p(50+28*s,66+4*i)])
+            }
+        }
+    } else {
+        oval(d, 0xb9724f, 67, 46, 15, 19)
+        box(d, 0x953d45, 40, 70, 20, 28, 10)
+        box(d, 0xfa6070, 41, 74, 18, 23, 9)
+        box(d, 0xd13756, 49, 76, 3, 13, 1)
     }
-    if base.code == 0x1f44d && rest.len == 0 { thumb(d, skin) }
-    else if (base.code == 0x1f469 || base.code == 0x1f468 || base.code == 0x1f9d1) &&
-            (rest.len == 0 || rest == "‍💻" || rest == "‍⚕") {
-        person(d, base.code, str(rest), skin)
-    } else { return false }
-    true
-}
-
-fn draw(d: *Drawing, text: str) -> bool {
-    if text == "😀" { face(d, Open, Laugh) }
-    else if text == "😃" { face(d, Wide, Laugh) }
-    else if text == "😁" { face(d, Happy, Teeth) }
-    else if text == "😂" { face(d, Joy, Laugh) }
-    else if text == "😄" { face(d, Happy, Laugh) }
-    else if text == "😆" { face(d, Squeezed, Laugh) }
-    else if text == "😊" { face(d, Happy, Smile) }
-    else if text == "😍" { face(d, Love, Laugh) }
-    else if text == "😉" { face(d, Wink, Smile) }
-    else if text == "🙂" { face(d, Open, Smile) }
-    else if text == "😐" { face(d, Open, Straight) }
-    else if text == "😮" { face(d, Open, Surprise) }
-    else if text == "🙁" { face(d, Open, Frown) }
-    else if text == "😭" { face(d, Tears, Surprise) }
-    else if text == "🤔" { thinking(d) }
-    else if text == "😅" { face(d, Happy, Laugh); drop(d, 88, 29) }
-    else if text == "😇" { face(d, Happy, Smile); halo(d) }
-    else if text == "😎" { face(d, Shades, Smile) }
-    else if text == "😜" { face(d, Wink, Tongue) }
-    else if text == "😡" { face(d, Angry, Frown) }
-    else if text == "😢" { face(d, Sad, Frown); drop(d, 76, 68) }
-    else if text == "😴" { face(d, Closed, Surprise); zed(d, 55, 17, 14); zed(d, 76, 1, 22) }
-    else if text == "🥳" { face(d, Happy, Party) }
-    else if text == "🥺" { face(d, Pleading, Pout) }
-    else if text == "❤" {
-        heart(d, 0xc41546, 50, 49, 46)
-        heart(d, 0xff4360, 50, 47, 43)
-        layer(d, 0xffbac9, [p(13,36), q(13,15), p(34,18), q(41,22), p(30,25), q(24,25), q(17,40)])
-    } else if text == "🔥" { flame(d) }
-    else if text == "❤‍🔥" {
-        flame(d)
-        heart(d, 0xc41546, 50, 66, 31)
-        heart(d, 0xff3956, 50, 65, 27)
-    } else if text == "🇰🇷" { flag(d) }
-    else if text == "💻" { laptop(d, 17) }
-    else if text == "🍎" || text == "🍐" || text == "🍊" { fruit(d, text) }
-    else if text == "🌒" {
-        oval(d, 0xffc545, 50, 50, 45, 45)
-        layer(d, 0x364569, [p(50,5), q(5,6), q(5,94), p(50,95), q(75,72), q(74,26)])
-    } else if text == "⚕" {
-        box(d, 0x147d8c, 46, 4, 8, 92, 4)
-        layer(d, 0x21b99c, [p(36,18), q(74,10), q(90,40), p(65,50), p(39,62),
-                           q(25,69), p(62,80), p(59,88), q(3,72), p(32,54),
-                           p(63,40), q(80,33), p(63,26), q(56,23), p(37,28)])
-        oval(d, 0x21b99c, 32, 24, 13, 9)
-        oval(d, 0x123355, 28, 22, 2, 2)
+    for s in [-1,1] {
+        pupil(d, 50+17*s, 48, 6, 8)
+        oval(d, if cat { 0xffeba9 } else { 0xfff9e4 }, 50+8*s, 67, 12, 10)
+        layer(d, INK, [p(50,63), q(50+5*s,74), p(50+15*s,68), q(50+18*s,69), p(50+13*s,73),
+                       q(50+5*s,78), p(50,71)])
     }
-    else if text == "🌱" { sprout(d) }
-    else if text == "🐇" { rabbit(d) }
-    else if text == "🐰" { rabbit_face(d) }
-    else if text == "☕" { coffee(d) }
-    else if text == "🎟" { ticket(d) }
-    else if text == "✨" {
-        sparkle(d, 62, 53, 45)
-        sparkle(d, 21, 23, 21)
-        sparkle(d, 17, 72, 15)
-    }
-    else { return gesture(d, text) }
-    true
+    if cat { heart(d, 0xe5555c, 50, 61, 7) }
+    else { oval(d, 0x462431, 50, 60, 10, 7); oval(d, 0x976557, 47, 58, 4, 2) }
 }

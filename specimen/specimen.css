@@ -5,6 +5,10 @@
 @font-face { font-family: Mono; src: url(JihoopGoriMono-Italic.ttf); font-style: italic; }
 @font-face { font-family: Mono; src: url(JihoopGoriMono-BoldItalic.ttf); font-weight: 700; font-style: italic; }
 @font-face { font-family: GoriEmoji; src: url(JihoopGoriEmoji-Regular.ttf); }
+@font-face { font-family: MonoEmoji; src: url(JihoopGoriEmoji-Regular.ttf); size-adjust: 116%; }
+/* Give the color versions of 🌒 and 🌱 priority over the text outlines. */
+@font-face { font-family: Pictures; src: url(JihoopGoriEmoji-Regular.ttf); unicode-range: U+1F312, U+1F331; }
+@font-face { font-family: MonoPictures; src: url(JihoopGoriEmoji-Regular.ttf); unicode-range: U+1F312, U+1F331; size-adjust: 116%; }
 @font-face { font-family: GoriMath; src: url(JihoopGoriMath-Regular.ttf); }
 
 * { box-sizing: border-box; }
@@ -111,7 +115,7 @@ textarea {
   min-height: 14em;
   display: block;
   padding: clamp(14px, 2.3vw, 48px);
-  font: clamp(16px, 4.5vw, 26px)/1.45 Mono, GoriEmoji;
+  font: clamp(16px, 4.5vw, 26px)/1.45 MonoPictures, Mono, MonoEmoji;
   color: inherit;
   caret-color: var(--orange);
   background: transparent;
@@ -120,7 +124,7 @@ textarea {
   tab-size: 4;
 }
 textarea:focus { outline: 2px solid var(--orange); outline-offset: -1px; }
-.tester:has(:is(#regular,#bold):checked) textarea { font-family: Gori, GoriEmoji; }
+.tester:has(:is(#regular,#bold):checked) textarea { font-family: Pictures, Gori, GoriEmoji; }
 .tester:has(:is(#bold,#mb,#mbi):checked) textarea { font-weight: 700; }
 .tester:has(:is(#mi,#mbi):checked) textarea { font-style: italic; }
 .tester:has(#s14:checked) textarea { font-size: 14px; }

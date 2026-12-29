@@ -1,6 +1,7 @@
 import std.string { view }
 import std.task { Context, read }
 import std.testing { expect, expect_equal }
+import std.utf8 { decode_at }
 import "../src/emoji.jhp" { emoji, generate }
 import "../src/ligatures.jhp" { rule }
 import "../src/truetype.jhp" { checksum }
@@ -24,7 +25,7 @@ pub fn test_specimen(ctx: *Context) {
     expect_equal(field(table(font, "head"), 18), 1000)
     expect_equal(field(table(font, "hhea"), 4), 850)
     let metrics = table(font, "OS/2")
-    expect_equal(field32(metrics, 46), 0x0200c000)
+    expect_equal(field32(metrics, 46), 0x0200c020)
     expect_equal(field32(metrics, 78), 0) // No legacy text code pages.
     expect_equal(field(metrics, 94), 4) // person + tone + joiner + profession
 }
@@ -45,14 +46,20 @@ pub fn test_cmap(ctx: *Context) {
     expect_equal(field32(cmap, at + 21) >> 8, 0xfe0f)
     let ranges = at + field32(cmap, at + 24)
     expect_equal(field32(cmap, at + 28), 0)
-    let codes = [0x2615, 0x2695, 0x2728, 0x2764, 0x1f39f]
+    let codes = [0x2600, 0x2601, 0x2602, 0x2615, 0x2695, 0x26a0, 0x26a1, 0x2705,
+                 0x270c, 0x2728, 0x2744, 0x274c, 0x2764, 0x2b50, 0x1f39f, 0x1f3f3,
+                 0x1f44d, 0x1f44e, 0x1f4bb, 0x1f610]
     expect_equal(field32(cmap, plain), codes.len)
     expect_equal(field32(cmap, ranges), codes.len)
     expect_equal(ranges + 4 + 4 * codes.len, at + field32(cmap, at + 2))
     for i, cp in codes {
         expect_equal(field32(cmap, plain + 4 + 5*i) >> 8, cp)
         let id = field(cmap, plain + 7 + 5*i)
-        expect(id > 0 && id < f.glyphs.len && f.glyphs.data[id].parts > 0)
+        expect(id > 0 && id < f.glyphs.len && f.glyphs.data[id].points > 0)
+        expect_equal(f.glyphs.data[id].width, 1000)
+        if cp == 0x26a0 || cp == 0x2705 || cp == 0x1f610 || cp == 0x1f4bb {
+            expect(f.glyphs.data[id].contours >= 2 && f.glyphs.data[id].parts == 0)
+        }
         expect(!colored(colr, id))
         expect_equal(field32(cmap, ranges + 4 + 4*i), cp << 8)
         expect(colored(colr, f.ids[cp]))
@@ -84,8 +91,7 @@ pub fn test_palette(ctx: *Context) {
     let bases = field32(colr, 4)
     let layers = field32(colr, 8)
     let count = field(colr, 2)
-    expect(count >= 100 && bases + 6 * count <= colr.len)
-    for cp in [0x1f601, 0x1f914, 0x1f407, 0x1f430] { expect(colored(colr, f.ids[cp])) }
+    expect(count >= 241 && bases + 6 * count <= colr.len)
     expect(layers + 4 * field(colr, 12) <= colr.len)
     var previous = 0
     for i in 0..count {
@@ -130,12 +136,7 @@ fn joined(gs: str, sub: i64, ids: []i64) -> i64 {
     0
 }
 
-// The default required ligatures cover flags, modifiers and complete joined forms.
-pub fn test_clusters(ctx: *Context) {
-    let f = emoji(ctx.mem)
-    let font = saved(ctx)
-    let gs = table(font, "GSUB")
-    let colr = table(font, "COLR")
+fn substitutions(gs: str) -> i64 {
     let scripts = field(gs, 4)
     expect_equal(section(gs, scripts + 2, scripts + 6), "DFLT")
     let script = scripts + field(gs, scripts + 6)
@@ -147,10 +148,80 @@ pub fn test_clusters(ctx: *Context) {
     let lookups = field(gs, 8)
     let lookup = lookups + field(gs, lookups + 2 + 2 * field(gs, feature + 4))
     expect_equal(field(gs, lookup), 4)
-    let sub = lookup + field(gs, lookup + 6)
-    for text in ["👩🏽‍⚕", "👩🏽", "👩‍⚕", "🧑🏻‍💻", "👍🏿", "❤‍🔥", "🇰🇷"] {
+    lookup + field(gs, lookup + 6)
+}
+
+// The default required ligatures cover flags, modifiers and complete joined forms.
+pub fn test_clusters(ctx: *Context) {
+    let f = emoji(ctx.mem)
+    let font = saved(ctx)
+    let gs = table(font, "GSUB")
+    let colr = table(font, "COLR")
+    let sub = substitutions(gs)
+    for text in ["👩🏽‍⚕", "👩🏽", "👩‍⚕", "🧑🏻‍💻", "👍🏿", "❤‍🔥", "🇰🇷", "🏳‍🌈", "👩🏽‍🔬", "👨‍🔬", "🧑🏿‍🔬"] {
         let id = joined(gs, sub, rule(f, text, 0).parts)
         expect(id > 0 && colored(colr, id))
     }
     expect_equal(joined(gs, sub, rule(f, "👩🏽‍👍", 0).parts), 0)
+    expect_equal(joined(gs, sub, rule(f, "👋🏽🏾", 0).parts), 0)
+    expect_equal(joined(gs, sub, rule(f, "🏳‍🔥", 0).parts), 0)
+}
+
+fn paint(colr: str, id: i64) -> str {
+    for i in 0..field(colr, 2) {
+        let at = field32(colr, 4) + 6*i
+        if field(colr, at) != id { continue }
+        let start = field32(colr, 8) + 4 * field(colr, at+2)
+        return section(colr, start, start + 4 * field(colr, at+4))
+    }
+    ""
+}
+
+// Familiar expressions and terminal symbols have distinct painted drawings.
+pub fn test_expressions(ctx: *Context) {
+    let f = emoji(ctx.mem)
+    let colr = table(saved(ctx), "COLR")
+    let groups = ["🤔😁😅🥹🥺🥰🙃🤣🤗😳🤭🫣🤯🫠🫡🤓😜🤪", "🐱🐶🐇🐰🌱🪴🌒🌙",
+                  "💙💚💜🧡🩵🩷💔💖💕", "⚠⚡⭐✅❌🚀💡🎉🎁🎈💯🏮", "☁❄🌈☀☂🌸🌻🍀🧪🔬"]
+    for group in groups {
+        var i = 0
+        while i < group.len {
+            let ch = decode_at(group, i)
+            let layers = paint(colr, f.ids[ch.code])
+            expect(layers.len >= 8)
+            var j = 0
+            while j < i {
+                let prev = decode_at(group, j)
+                expect(layers != paint(colr, f.ids[prev.code]))
+                j += prev.width
+            }
+            i += ch.width
+        }
+    }
+}
+
+// Every skin tone changes the paint while keeping the hand outlines and advance.
+pub fn test_gestures(ctx: *Context) {
+    let f = emoji(ctx.mem)
+    let font = saved(ctx)
+    let colr = table(font, "COLR")
+    let gs = table(font, "GSUB")
+    let sub = substitutions(gs)
+    for hand in ["👋", "👏", "🙌", "👌", "👍", "👎", "🙏", "🤞", "✌", "🫶"] {
+        var variants = zeroed([6]str)
+        for i, tone in ["", "🏻", "🏼", "🏽", "🏾", "🏿"] {
+            let code = format(ctx.mem, f"{hand}{tone}")
+            let ids = rule(f, code, 0).parts
+            let id = if i == 0 { f.ids[decode_at(hand, 0).code] } else { joined(gs, sub, ids) }
+            let layers = paint(colr, id)
+            expect(id > 0 && layers.len > 0)
+            expect_equal(f.glyphs.data[id].width, 1000)
+            variants[i] = layers
+            for j in 0..i { expect(variants[j] != layers) }
+            expect_equal(layers.len, variants[0].len)
+            for k in 0..layers.len/4 {
+                expect_equal(field(layers, 4*k), field(variants[0], 4*k))
+            }
+        }
+    }
 }
