@@ -16,7 +16,8 @@
 | Jihoop Gori Math | [수식](specimen/JihoopGoriMath-Regular.ttf) |
 
 [브라우저에서 한글이나 코드를 직접 입력해 보세요.](https://jihoop-lang.github.io/fonts/#test)
-글꼴 여섯 종을 바꿔 가며 크기와 배경, 연산자 합자를 조절할 수 있습니다.
+글꼴 여섯 종과 배경을 바꿔 보세요. 방향키로 글꼴과 크기를 비교할 수 있습니다.
+모노에서는 연산자 합자를 켜거나 끌 수 있습니다.
 오프라인에서는 저장소를 내려받아 `specimen/index.html`을 여세요.
 글꼴을 따로 설치할 필요는 없습니다.
 
@@ -100,6 +101,15 @@ PNG 파일은 화면을 저장한 것입니다. 첫 번째 견본은 `specimen/i
 
 `jihoop build site --offline`을 실행하면 GitHub Pages에 올릴 파일이
 `out/site`에 만들어집니다.
+`jihoop test site/tester`로 페이지에 필요한 파일이 모두 있는지 확인할 수 있습니다.
+선택 검사인 Chromium 테스트는 네트워크를 끄고 저장소의 견본과 빌드 결과를
+디스크에서 읽습니다. Node.js와 Playwright Core가 필요합니다. Google Chrome이
+없으면 `CHROME`에 Chromium 실행 파일 경로를 지정하세요.
+
+```sh
+npm install --prefix out/browser --no-save playwright-core
+NODE_PATH="$PWD/out/browser/node_modules" jihoop test --offline browser/tester
+```
 
 `woff2_compress`를 PATH에 두고 `jihoop build web --offline`을 실행하면
 저장된 글꼴을 웹용으로 압축합니다. `out/web/`에 생긴 `.woff2` 파일 여덟 개와

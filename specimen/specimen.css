@@ -112,7 +112,10 @@ fieldset label:has(:focus-visible), a:focus-visible { outline: 3px solid var(--o
 .option input { width: 1.1rem; height: 1.1rem; }
 textarea {
   width: 100%;
-  min-height: 14em;
+  /* Allow the last line to wrap on phones, without growing taller than
+     the screen at 70px. Users can still resize the editor. */
+  height: min(max(16em, 16rem), 60svh);
+  min-height: min(4em, 40svh);
   display: block;
   padding: clamp(14px, 2.3vw, 48px);
   font: clamp(16px, 4.5vw, 26px)/1.45 MonoPictures, Mono, MonoEmoji;
@@ -132,7 +135,9 @@ textarea:focus { outline: 2px solid var(--orange); outline-offset: -1px; }
 .tester:has(#s26:checked) textarea { font-size: 26px; }
 .tester:has(#s42:checked) textarea { font-size: 42px; }
 .tester:has(#s70:checked) textarea { font-size: 70px; }
-.tester:has(#ligatures:not(:checked)) textarea { font-variant-ligatures: none; }
+/* Operator ligatures are available only in the four Mono faces. */
+.tester:has(:is(#regular,#bold):checked) label:has(#ligatures) { visibility: hidden; }
+.tester:not(:has(#regular:checked, #bold:checked)):has(#ligatures:not(:checked)) textarea { font-variant-ligatures: none; }
 #faces, footer { border-top: 1px solid var(--line); }
 .samples, .download { display: grid; margin-top: 2rem; grid-template-columns: 1fr 1fr; column-gap: 6%; }
 .samples article { display: grid; grid-template-rows: auto 1fr; align-items: center; gap: 1rem; }

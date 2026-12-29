@@ -16,7 +16,8 @@ the same cut on the `i`, the center of `0` and Korean punctuation.
 | Jihoop Gori Math | [Regular](specimen/JihoopGoriMath-Regular.ttf) |
 
 Try all six styles in the [type tester](https://jihoop-lang.github.io/fonts/#test).
-Type your own sample, change the size or background and toggle ligatures.
+Type your own sample and change the size or background. Use the arrow keys
+to compare styles and sizes. In Mono, toggle operator ligatures on or off.
 To use it offline, open `specimen/index.html` in a local copy of this
 repository. No font installation is needed.
 
@@ -101,6 +102,15 @@ The PNG files are snapshots. Open `specimen/index.html#poster` at 1440 × 901
 to see the print used in this README.
 
 `jihoop build site --offline` prepares the GitHub Pages site in `out/site`.
+Run `jihoop test site/tester` to verify its assets. The optional Chromium
+check loads the saved and built pages from disk with the network disabled.
+It needs Node.js and Playwright Core. Set `CHROME` to a Chromium executable
+if Google Chrome is unavailable.
+
+```sh
+npm install --prefix out/browser --no-save playwright-core
+NODE_PATH="$PWD/out/browser/node_modules" jihoop test --offline browser/tester
+```
 
 With `woff2_compress` on PATH, run `jihoop build web --offline` to compress
 the saved faces for the web. Copy the eight `.woff2` files and `OFL.txt` from

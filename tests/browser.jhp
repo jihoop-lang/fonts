@@ -1,0 +1,9 @@
+import std.task { Context, run }
+import "../src/site.jhp" { assemble }
+
+// Try the saved and published specimens in Chromium without network access.
+pub fn test_tester(ctx: *Context) {
+    let dir = format(ctx.mem, f"{ctx.tmp}/fonts")
+    assemble(ctx, dir)
+    run(ctx, ["node", "tests/browser.mjs", dir])
+}
