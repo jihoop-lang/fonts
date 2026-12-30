@@ -7,17 +7,19 @@
   <meta property="og:image" content="https://jihoop-lang.github.io/fonts/preview.png">
   <title>Jihoop Gori · 고리</title>
   <link rel="stylesheet" href="specimen.css">
+  <script defer src="specimen.js"></script>
 </head>
-<body>
+<body id="top">
   <header>
     <a href="#top" class="wordmark"><span class="leaf"></span>Jihoop</a>
     <nav aria-label="Specimen">
-      <a href="#test">Type tester</a>
-      <a href="#faces">Download</a>
+      <a href="#test" data-ko="글꼴 체험">Type tester</a>
+      <a href="#faces" data-ko="내려받기">Download</a>
+      <button id="language" lang="ko" hidden>한국어</button>
     </nav>
   </header>
-  <main id="top">
-    <section id="poster" class="print" aria-label="Jihoop Gori type specimen">
+  <main>
+    <section id="poster" class="print" lang="en" aria-label="Jihoop Gori type specimen">
       <div class="poster">
         <div class="strap">
           <span>Jihoop Gori</span>
@@ -45,29 +47,29 @@
     </section>
     <section id="test" class="tester">
       <div class="test-heading">
-        <h2>Type tester</h2>
-        <label class="option"><input type="checkbox" id="dark">Dark paper</label>
+        <h2 data-ko="글꼴 체험">Type tester</h2>
+        <label class="option"><input type="checkbox" id="dark"><span data-ko="어두운 배경">Dark paper</span></label>
       </div>
       <fieldset class="modes">
-        <legend>Face</legend>
-        <label><input type="radio" name="style" id="mono" checked>Mono</label>
-        <label><input type="radio" name="style" id="mb">Mono Bold</label>
-        <label><input type="radio" name="style" id="mi">Mono Italic</label>
-        <label><input type="radio" name="style" id="mbi">Mono Bold Italic</label>
-        <label><input type="radio" name="style" id="regular">Regular</label>
-        <label><input type="radio" name="style" id="bold">Bold</label>
+        <legend data-ko="글꼴">Face</legend>
+        <label><input type="radio" name="face" id="mono" value="mono" checked><span data-ko="모노">Mono</span></label>
+        <label><input type="radio" name="face" id="mb" value="mono-bold"><span data-ko="모노 굵게">Mono Bold</span></label>
+        <label><input type="radio" name="face" id="mi" value="mono-italic"><span data-ko="모노 기울임">Mono Italic</span></label>
+        <label><input type="radio" name="face" id="mbi" value="mono-bold-italic"><span data-ko="모노 굵은 기울임">Mono Bold Italic</span></label>
+        <label><input type="radio" name="face" id="regular" value="regular"><span data-ko="보통">Regular</span></label>
+        <label><input type="radio" name="face" id="bold" value="bold"><span data-ko="굵게">Bold</span></label>
       </fieldset>
       <div class="options">
         <fieldset class="sizes">
-          <legend>Size</legend>
-          <label><input type="radio" name="size" id="auto" checked>Auto</label>
-          <label><input type="radio" name="size" id="s14">14</label>
-          <label><input type="radio" name="size" id="s18">18</label>
-          <label><input type="radio" name="size" id="s26">26</label>
-          <label><input type="radio" name="size" id="s42">42</label>
-          <label><input type="radio" name="size" id="s70">70</label>
+          <legend data-ko="크기(픽셀)">Size in pixels</legend>
+          <label><input type="radio" name="size" id="auto" value="auto" checked><span data-ko="자동">Auto</span></label>
+          <label><input type="radio" name="size" id="s14" value="14">14</label>
+          <label><input type="radio" name="size" id="s18" value="18">18</label>
+          <label><input type="radio" name="size" id="s26" value="26">26</label>
+          <label><input type="radio" name="size" id="s42" value="42">42</label>
+          <label><input type="radio" name="size" id="s70" value="70">70</label>
         </fieldset>
-        <label class="option"><input type="checkbox" id="ligatures" checked>Ligatures</label>
+        <label class="option"><input type="checkbox" id="ligatures" checked><span data-ko="연산자 합자">Ligatures</span></label>
       </div>
       <textarea spellcheck="false" aria-label="Type sample text" rows="8">// 서울의 저녁 🌒
 fn night(h: i64) -&gt; bool {
@@ -77,9 +79,13 @@ fn night(h: i64) -&gt; bool {
 0123456789  O0Q  iIl1|  {}
 != -&gt; &lt;- &lt;= == =&gt; &gt;= |&gt;
 서울에서 제주까지 · Café ☕ 🤔</textarea>
+      <div class="selection" hidden>
+        <a id="selected" download></a>
+        <span data-ko="주소를 복사하면 입력한 글을 제외한 설정만 공유됩니다.">Copy the address to share settings. Your sample stays in this tab.</span>
+      </div>
       <div class="samples">
         <article>
-          <h3>Gori Emoji <span>Color</span></h3>
+          <h3>Gori Emoji <span data-ko="컬러">Color</span></h3>
           <div class="emoji">😁 🤔 👩🏽‍💻 👍🏾 ❤️‍🔥 🇰🇷<br>🥹 👋🏽 🐰 🌱 🚀 🎉</div>
         </article>
         <article>
@@ -99,23 +105,23 @@ fn night(h: i64) -&gt; bool {
       </div>
     </section>
     <section id="faces">
-      <h2>Download the fonts</h2>
+      <h2 data-ko="글꼴 내려받기">Download the fonts</h2>
       <p><a href="../OFL.txt" download>SIL Open Font License 1.1 ↓</a></p>
       <div class="download">
-        <a class="fixed" href="JihoopGoriMono-Regular.ttf" download>Mono Regular</a>
-        <a class="fixed bold" href="JihoopGoriMono-Bold.ttf" download>Mono Bold</a>
-        <a class="fixed italic" href="JihoopGoriMono-Italic.ttf" download>Mono Italic</a>
-        <a class="fixed italic bold" href="JihoopGoriMono-BoldItalic.ttf" download>Mono Bold Italic</a>
-        <a href="JihoopGori-Regular.ttf" download>Regular</a>
-        <a class="bold" href="JihoopGori-Bold.ttf" download>Bold</a>
+        <a id="font-mono" class="fixed" href="JihoopGoriMono-Regular.ttf" download data-ko="모노 보통">Mono Regular</a>
+        <a id="font-mb" class="fixed bold" href="JihoopGoriMono-Bold.ttf" download data-ko="모노 굵게">Mono Bold</a>
+        <a id="font-mi" class="fixed italic" href="JihoopGoriMono-Italic.ttf" download data-ko="모노 기울임">Mono Italic</a>
+        <a id="font-mbi" class="fixed italic bold" href="JihoopGoriMono-BoldItalic.ttf" download data-ko="모노 굵은 기울임">Mono Bold Italic</a>
+        <a id="font-regular" href="JihoopGori-Regular.ttf" download data-ko="보통">Regular</a>
+        <a id="font-bold" class="bold" href="JihoopGori-Bold.ttf" download data-ko="굵게">Bold</a>
         <a href="JihoopGoriEmoji-Regular.ttf" download>Gori Emoji</a>
         <a href="JihoopGoriMath-Regular.ttf" download>Gori Math</a>
       </div>
     </section>
   </main>
   <footer>
-    <a href="https://github.com/jihoop-lang/fonts">Jihoop Gori on GitHub →</a>
-    <a href="#top">Back to top ↑</a>
+    <a href="https://github.com/jihoop-lang/fonts" data-ko="GitHub에서 고리 보기 →">Jihoop Gori on GitHub →</a>
+    <a href="#top" data-ko="맨 위로 ↑">Back to top ↑</a>
   </footer>
 </body>
 </html>

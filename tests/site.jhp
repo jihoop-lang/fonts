@@ -19,6 +19,8 @@ pub fn test_tester(ctx: *Context) {
     expect(contains(html, `id="test"`))
     expect(contains(html, `id="faces"`))
     expect(contains(html, `href="specimen.css"`))
+    expect(contains(html, `src="specimen.js"`))
+    expect(read(ctx, format(ctx.mem, f"{dir}/specimen.js")) == read(ctx, "specimen/specimen.js"))
     expect(contains(html, `href="OFL.txt"`))
     expect(contains(html, `<div class="emoji">`) && contains(html, "👩🏽‍💻"))
     expect(contains(html, `<math display="block">`) && contains(html, "<mfrac>"))

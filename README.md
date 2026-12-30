@@ -1,6 +1,6 @@
 # Jihoop Gori
 
-[Korean](README.ko.md) · [Type tester](https://jihoop-lang.github.io/fonts/#test) · [GUI preview](specimen/gui.png)
+[Korean](README.ko.md) · [Type tester](https://jihoop-lang.github.io/fonts/?lang=en#test) · [GUI preview](specimen/gui.png)
 
 Jihoop Gori pairs a proportional interface face with a coding family.
 Both use a high lowercase body, open joins and a leaf-shaped dot. Look for
@@ -15,10 +15,16 @@ the same cut on the `i`, the center of `0` and Korean punctuation.
 | Jihoop Gori Emoji | [Color](specimen/JihoopGoriEmoji-Regular.ttf) |
 | Jihoop Gori Math | [Regular](specimen/JihoopGoriMath-Regular.ttf) |
 
-Try all six styles in the [type tester](https://jihoop-lang.github.io/fonts/#test).
-Type your own sample, change the size or background and toggle ligatures.
-To use it offline, open `specimen/index.html` in a local copy of this
-repository. No font installation is needed.
+Try all six styles in the [type tester](https://jihoop-lang.github.io/fonts/?lang=en#test).
+Type your own sample and change the size or background. Use the arrow keys
+to compare styles and sizes. In Mono, toggle operator ligatures on or off.
+Download the selected style below the sample or copy the address to share
+your settings, for example [Mono Bold Italic at 18 px on dark paper](https://jihoop-lang.github.io/fonts/?lang=en&face=mono-bold-italic&size=18&paper=dark#test).
+Your text stays in the tab when you change languages and is never added to the link.
+
+To use the tester offline, open `specimen/index.html` in a local copy of
+this repository. No font installation is needed. With JavaScript disabled,
+the English controls and all eight downloads still work.
 
 ## Licenses
 
@@ -28,7 +34,7 @@ Each TTF includes the copyright notice and the full license. When bundling
 the fonts with an application, include `OFL.txt` alongside them.
 
 The [Apache License 2.0](LICENSE) covers the Jihoop generator, outline
-definitions, build scripts, tests and the specimen's HTML and CSS.
+definitions, build scripts, tests and the specimen's HTML, CSS and JavaScript.
 
 ## Drawing and spacing
 
@@ -101,6 +107,15 @@ The PNG files are snapshots. Open `specimen/index.html#poster` at 1440 × 901
 to see the print used in this README.
 
 `jihoop build site --offline` prepares the GitHub Pages site in `out/site`.
+Run `jihoop test site/tester` to verify its assets. The optional Chromium
+check loads the saved and built pages from disk with the network disabled.
+It needs Node.js and Playwright Core. Set `CHROME` to a Chromium executable
+if Google Chrome is unavailable.
+
+```sh
+npm install --prefix out/browser --no-save playwright-core
+NODE_PATH="$PWD/out/browser/node_modules" jihoop test --offline browser/tester
+```
 
 With `woff2_compress` on PATH, run `jihoop build web --offline` to compress
 the saved faces for the web. Copy the eight `.woff2` files and `OFL.txt` from
