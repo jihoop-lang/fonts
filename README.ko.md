@@ -87,7 +87,7 @@ COLR과 CPAL 버전 0을 사용하고 필수 합자로 이모지 조합 전체�
 
 ## 다시 만들기
 
-이 디렉터리에서 Jihoop 0.26.0 이상으로 실행합니다.
+이 디렉터리에서 Jihoop main으로 실행합니다.
 
 ```sh
 jihoop build --offline

@@ -89,7 +89,7 @@ math italics. The [specimen](specimen/index.html) includes a MathML sample.
 
 ## Rebuild
 
-Use Jihoop 0.26.0 or later from this directory.
+Use Jihoop main from this directory.
 
 ```sh
 jihoop build --offline
